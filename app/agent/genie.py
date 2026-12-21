@@ -8,6 +8,7 @@ One turn:
   4. persist every message so the chat survives reloads and new sessions
 Events are plain dicts streamed to the browser (and recorded by the eval runner).
 """
+import logging
 import time
 from collections.abc import AsyncIterator
 from datetime import timedelta
@@ -27,6 +28,8 @@ from app.models import Conversation, Message, User, utcnow
 from app.services import cart as cart_service
 from app.services.auth import issue_token
 from app.services.memory import build_user_context, remember
+
+log = logging.getLogger(__name__)
 
 MAX_TOOL_STEPS = 8
 HISTORY_MESSAGES = 40
@@ -144,7 +147,11 @@ class Genie:
                     with SessionLocal() as session:
                         self._save(session, session.get(Conversation, conv.id), "tool", content=tool_content)
         except GenieBusy:
-            yield {"type": "error", "message": "Genie is busy right now (AI rate limit). Please try again in a minute."}
+            yield {"type": "error", "message": "Genie is busy right now (the AI service is overloaded). "
+                                               "Please try again in a minute."}
+        except Exception:  # never let one bad turn break the chat stream
+            log.exception("Genie turn failed")
+            yield {"type": "error", "message": "Sorry, something went wrong on my side. Please try again."}
         finally:
             with SessionLocal() as session:
                 c = session.get(Conversation, conv.id)

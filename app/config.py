@@ -11,8 +11,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./twiggy.db"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_fallback_model: str = "gemini-2.5-flash-lite"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_model: str = "gemini-3.5-flash"
     # Render sets RENDER_EXTERNAL_URL automatically; PUBLIC_URL overrides it.
     public_url: str = Field("http://localhost:8000", validation_alias=AliasChoices("PUBLIC_URL", "RENDER_EXTERNAL_URL"))
 

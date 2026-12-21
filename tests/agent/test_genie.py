@@ -131,3 +131,16 @@ async def test_remember_is_local(live_server):
     events, _ = await _run(genie, uid, "remember I like less spicy food")
     res = next(e for e in events if e["type"] == "tool_result" and e["name"] == "remember")
     assert res["ok"] is True
+
+
+class ExplodingLLM:
+    async def stream(self, system, contents, declarations):
+        raise RuntimeError("boom")
+        yield  # pragma: no cover
+
+
+async def test_unexpected_llm_error_ends_turn_cleanly(live_server):
+    uid = _user(live_server)
+    events, _ = await _run(Genie(get_settings(), live_server, llm=ExplodingLLM()), uid, "hi")
+    kinds = [e["type"] for e in events]
+    assert "error" in kinds and kinds[-1] == "done"

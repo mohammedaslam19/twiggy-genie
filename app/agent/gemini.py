@@ -4,13 +4,15 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
 from google import genai
 from google.genai import errors, types
 
 from app.config import Settings
 
 RETRYABLE = {429, 500, 503, 504}
-BACKOFF_SECONDS = (1, 2, 4)
+BACKOFF_SECONDS = (1, 2)  # short: on overload, fall back to the other model quickly
+REQUEST_TIMEOUT_MS = 60_000
 
 
 class GenieBusy(Exception):
@@ -45,7 +47,8 @@ def to_gemini_declarations(tools) -> list[types.FunctionDeclaration]:
 class GeminiChat:
     def __init__(self, settings: Settings):
         self.settings = settings
-        self._client = genai.Client(api_key=settings.gemini_api_key)
+        self._client = genai.Client(api_key=settings.gemini_api_key,
+                                    http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS))
 
     def _config(self, system: str, declarations) -> types.GenerateContentConfig:
         return types.GenerateContentConfig(
@@ -86,9 +89,14 @@ class GeminiChat:
                                 (getattr(usage, "candidates_token_count", 0) or 0)
                                 + (getattr(usage, "thoughts_token_count", 0) or 0), model)
                     return
-                except errors.APIError as e:
+                except (errors.APIError, httpx.TransportError) as e:
                     last_error = e
-                    if emitted or e.code not in RETRYABLE:
+                    # Timeouts / connection drops are retryable like 429/503; bad requests are not.
+                    retryable = isinstance(e, httpx.TransportError) or e.code in RETRYABLE
+                    if emitted and retryable:
+                        # Text already reached the user; retrying would duplicate it.
+                        raise GenieBusy(f"interrupted mid-reply: {e}") from e
+                    if not retryable:
                         raise
                     if delay is None:
                         break  # this model is exhausted; try the fallback model

@@ -13,8 +13,8 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: GEMINI_FALLBACK_MODEL
-        value: gemini-2.5-flash-lite
+        value: gemini-3.5-flash
       - key: SIM_SPEED
         value: "10"
