@@ -77,10 +77,10 @@ def authenticate(session: Session, email: str, password: str) -> User:
     return user
 
 
-def issue_token(session: Session, user: User, kind: str) -> str:
+def issue_token(session: Session, user: User, kind: str, ttl: timedelta = TOKEN_TTL) -> str:
     token = f"tg_{secrets.token_urlsafe(32)}"
     session.add(ApiToken(user_id=user.id, token_sha256=_sha256(token), kind=kind,
-                         expires_at=datetime.now(timezone.utc) + TOKEN_TTL))
+                         expires_at=datetime.now(timezone.utc) + ttl))
     session.commit()
     return token
 
