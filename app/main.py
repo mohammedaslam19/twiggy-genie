@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app import db as dbmod
 from app.api import auth as auth_api
-from app.api import eval_token, profile
+from app.api import commerce, eval_token, profile, tracking
 from app.errors import TwiggyError
 from app.seed import seed
 
@@ -42,6 +42,8 @@ def create_app() -> FastAPI:
     app.include_router(auth_api.router)
     app.include_router(profile.router)
     app.include_router(eval_token.router)
+    app.include_router(commerce.router)
+    app.include_router(tracking.router)
     return app
 
 
