@@ -1,4 +1,5 @@
 """Application settings, read from environment variables (and a local .env file)."""
+import os
 from functools import lru_cache
 
 from pydantic import AliasChoices, Field, field_validator
@@ -14,6 +15,9 @@ class Settings(BaseSettings):
     gemini_fallback_model: str = "gemini-2.5-flash-lite"
     # Render sets RENDER_EXTERNAL_URL automatically; PUBLIC_URL overrides it.
     public_url: str = Field("http://localhost:8000", validation_alias=AliasChoices("PUBLIC_URL", "RENDER_EXTERNAL_URL"))
+
+    # Genie calls our own /mcp over loopback (Render sets $PORT).
+    internal_base_url: str = Field(default_factory=lambda: f"http://127.0.0.1:{os.environ.get('PORT', '8000')}")
 
     travel_speed_kmph: float = 25.0      # ETA travel = straight-line km / this speed
     sim_speed: float = 10.0              # order simulator runs this many times faster than real time

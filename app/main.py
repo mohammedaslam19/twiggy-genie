@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app import db as dbmod
 from app.api import auth as auth_api
-from app.api import commerce, eval_token, profile, tracking
+from app.api import chat, commerce, eval_token, profile, tracking
 from app.errors import TwiggyError
 from app.mcp_server.server import build_mcp, build_mcp_app
 from app.seed import seed
@@ -49,6 +49,7 @@ def create_app() -> FastAPI:
     app.include_router(eval_token.router)
     app.include_router(commerce.router)
     app.include_router(tracking.router)
+    app.include_router(chat.router)
     # Mounted last at the root so the MCP endpoint is exactly POST /mcp (no /mcp/ redirect).
     app.mount("/", mcp_app)
     return app
