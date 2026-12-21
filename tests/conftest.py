@@ -33,3 +33,13 @@ def db():
         session.close()
         transaction.rollback()
         connection.close()
+
+
+@pytest.fixture
+def make_user(db):
+    from app.services.auth import create_user
+
+    def _make(diet="veg", allergens=(), city="Bengaluru", budget=500, **kw):
+        return create_user(db, diet=diet, allergens=list(allergens), city=city, budget=budget, **kw)
+
+    return _make
