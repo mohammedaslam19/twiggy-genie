@@ -13,7 +13,11 @@ from app import db as dbmod  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def _schema():
+    from app.seed import seed
+
     dbmod.init_db()
+    with dbmod.SessionLocal() as session:
+        seed(session)
     yield
 
 
