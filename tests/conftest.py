@@ -45,7 +45,11 @@ def anyio_backend():
 
 @pytest.fixture(scope="session")
 def live_server():
-    """A real uvicorn server on a free port (MCP needs real HTTP + the app lifespan)."""
+    """A real uvicorn server on a free port (MCP needs real HTTP + the app lifespan).
+    Set BASE_URL=https://... to run the same tests against a deployed server instead."""
+    if os.environ.get("BASE_URL"):
+        yield os.environ["BASE_URL"].rstrip("/")
+        return
     import socket
     import threading
     import time

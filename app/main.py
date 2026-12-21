@@ -42,7 +42,8 @@ def create_app() -> FastAPI:
 
     @app.get("/healthz")
     def healthz():
-        return {"ok": True}
+        # The engine name only (sqlite/postgresql), never the URL, so a deploy can be verified from outside.
+        return {"ok": True, "db": dbmod.engine.dialect.name}
 
     app.include_router(auth_api.router)
     app.include_router(profile.router)

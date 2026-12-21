@@ -21,7 +21,8 @@ def _auth(token):
 
 
 def test_healthz(client):
-    assert client.get("/healthz").json() == {"ok": True}
+    # Shows which database engine is in use (never the URL), so a deploy can be checked from outside.
+    assert client.get("/healthz").json() == {"ok": True, "db": "sqlite"}
 
 
 def test_eval_token_normalises_profile(client):

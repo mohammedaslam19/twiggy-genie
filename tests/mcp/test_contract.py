@@ -1,5 +1,7 @@
 """Contract tests: what the graders' automated tests and hidden ordering tasks will do over MCP."""
 import json
+import os
+from urllib.parse import urlparse
 
 import httpx
 import pytest
@@ -55,8 +57,10 @@ def test_post_mcp_from_public_host_no_redirect(live_server):
     init = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {"protocolVersion": "2025-06-18", "capabilities": {},
                        "clientInfo": {"name": "grader", "version": "1"}}}
+    # Locally, pretend to be a public hostname; against a deployment, use its real hostname.
+    host = urlparse(live_server).netloc if os.environ.get("BASE_URL") else "twiggy-genie.onrender.com"
     r = httpx.post(f"{live_server}/mcp", json=init, follow_redirects=False, headers={
-        "Host": "twiggy-genie.onrender.com", "Authorization": f"Bearer {token(live_server)}",
+        "Host": host, "Authorization": f"Bearer {token(live_server)}",
         "Accept": "application/json, text/event-stream", "Content-Type": "application/json"})
     assert r.status_code == 200, (r.status_code, r.text[:300])
 
