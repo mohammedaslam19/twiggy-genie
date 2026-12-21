@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import TwiggyError
-from app.models import ApiToken, Cart, User
+from app.models import ApiToken, Cart, User, as_utc
 from app.services.eta import city_centroid
 from app.services.normalize import normalize_allergens, normalize_city, normalize_diet
 
@@ -23,13 +23,6 @@ _hasher = PasswordHash.recommended()
 
 def _sha256(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
-
-
-def as_utc(dt: datetime | None) -> datetime | None:
-    """SQLite drops tzinfo; treat stored naive datetimes as UTC."""
-    if dt is not None and dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt
 
 
 def apply_profile(session: Session, user: User, *, diet=None, allergens=None, city=None, budget=None,

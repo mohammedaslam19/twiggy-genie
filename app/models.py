@@ -12,6 +12,13 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def as_utc(dt: datetime | None) -> datetime | None:
+    """SQLite drops tzinfo on read; treat stored naive datetimes as UTC."""
+    if dt is not None and dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 def _id(prefix: str):
     return lambda: f"{prefix}_{secrets.token_urlsafe(8)}"
 
