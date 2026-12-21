@@ -137,3 +137,17 @@ label { display: block; font-size: 0.9em; color: var(--muted); margin-bottom: 10
   .profile { grid-template-columns: 1fr; }
   .who { display: none; }
 }
+
+/* pages kept mounted; order history */
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.page > * { flex: 1; min-height: 0; }
+.page.hidden { display: none; }
+.history ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.order-row { width: 100%; display: flex; gap: 8px; text-align: left; padding: 8px 10px; }
+.order-row.active, .order-row:hover { border-color: var(--brand); background: var(--brand-soft); }
+.order-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.order-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 0.9em; }
+.status { font-size: 0.75em; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+.status.s-DELIVERED { background: #ebfbee; color: var(--ok); }
+.status.s-CANCELLED { background: #fff5f5; color: var(--fail); }

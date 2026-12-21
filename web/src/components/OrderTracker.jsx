@@ -4,7 +4,7 @@ import { ORDER_STEPS, getToken } from '../api.js'
 const LABEL = { PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Preparing', OUT_FOR_DELIVERY: 'On the way', DELIVERED: 'Delivered' }
 
 // G3: live tracking pushed by the server over SSE (EventSource cannot send headers, so the token rides in the URL).
-export default function OrderTracker({ orderId }) {
+export default function OrderTracker({ orderId, onFinal }) {
   const [snap, setSnap] = useState(null)
   const [lost, setLost] = useState(false)
 
@@ -14,11 +14,14 @@ export default function OrderTracker({ orderId }) {
       const s = JSON.parse(e.data)
       setSnap(s)
       setLost(false)
-      if (s.status === 'DELIVERED' || s.status === 'CANCELLED') es.close()
+      if (s.status === 'DELIVERED' || s.status === 'CANCELLED') {
+        es.close()
+        onFinal?.()
+      }
     })
     es.onerror = () => setLost(true)
     return () => es.close()
-  }, [orderId])
+  }, [orderId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = snap ? ORDER_STEPS.indexOf(snap.status) : -1
   return (

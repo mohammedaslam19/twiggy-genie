@@ -3,6 +3,7 @@ import { api, streamChat } from '../api.js'
 import CartPanel from '../components/CartPanel.jsx'
 import ConversationList from '../components/ConversationList.jsx'
 import MessageList from '../components/MessageList.jsx'
+import OrderHistory from '../components/OrderHistory.jsx'
 import OrderTracker from '../components/OrderTracker.jsx'
 import VoiceButton, { speak } from '../components/VoiceButton.jsx'
 
@@ -49,7 +50,13 @@ export default function Chat({ user }) {
   const [busy, setBusy] = useState(false)
   const [stats, setStats] = useState(null)
   const [speakOn, setSpeakOn] = useState(false)
+  const [orders, setOrders] = useState([])
   const abortRef = useRef(null)
+  const convKey = `twiggy_conv_${user.id}`
+
+  const loadOrders = useCallback(() => {
+    api('/api/orders').then((r) => setOrders(r.orders)).catch(() => {})
+  }, [])
 
   const loadConversations = useCallback(() => {
     api('/api/conversations').then((r) => setConversations(r.conversations)).catch(() => {})
@@ -60,11 +67,24 @@ export default function Chat({ user }) {
     api('/api/cart').then(setCart).catch(() => {})
     api('/api/orders')
       .then((r) => {
+        setOrders(r.orders)
         const active = r.orders.find((o) => !['DELIVERED', 'CANCELLED'].includes(o.status))
         if (active) setOrderId(active.order_id)
       })
       .catch(() => {})
-  }, [loadConversations])
+    // Reopen the conversation that was open before a page reload.
+    const saved = localStorage.getItem(convKey)
+    if (saved) {
+      api(`/api/conversations/${saved}/messages`)
+        .then((r) => { setConversationId(saved); setMessages(fromHistory(r.messages)) })
+        .catch(() => localStorage.removeItem(convKey))
+    }
+  }, [loadConversations, convKey])
+
+  useEffect(() => {
+    if (conversationId) localStorage.setItem(convKey, conversationId)
+    else localStorage.removeItem(convKey)
+  }, [conversationId, convKey])
 
   async function openConversation(id) {
     if (busy) return
@@ -117,12 +137,14 @@ export default function Chat({ user }) {
               const i = m.tools.findLastIndex((t) => t.name === ev.name && t.ok === null)
               if (i !== -1) m.tools[i] = { ...m.tools[i], ok: ev.ok, data: ev.data, error: ev.error }
             })
+            if (ev.ok && ev.name === 'cancel_order') loadOrders()
             break
           case 'cart':
             setCart(ev.cart)
             break
           case 'order':
             setOrderId(ev.order_id)
+            loadOrders()
             break
           case 'error':
             patchLast((m) => { m.error = ev.message })
@@ -188,7 +210,8 @@ export default function Chat({ user }) {
 
       <aside className="side">
         <CartPanel cart={cart} />
-        {orderId && <OrderTracker orderId={orderId} key={orderId} />}
+        {orderId && <OrderTracker orderId={orderId} key={orderId} onFinal={loadOrders} />}
+        <OrderHistory orders={orders} activeId={orderId} onSelect={setOrderId} />
       </aside>
     </div>
   )

@@ -42,7 +42,9 @@ export default function App() {
           <button className="link" onClick={signOut}>Sign out</button>
         </div>
       </header>
-      {page === 'chat' ? <Chat user={user} /> : <Profile user={user} onSaved={setUser} />}
+      {/* Both pages stay mounted so switching tabs never loses the chat in progress. */}
+      <div className={page === 'chat' ? 'page' : 'page hidden'}><Chat user={user} /></div>
+      {page === 'profile' && <div className="page"><Profile user={user} onSaved={setUser} /></div>}
     </div>
   )
 }
