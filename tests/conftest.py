@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 
 # Tests always run on a throwaway SQLite file, never on a real DATABASE_URL.
@@ -19,6 +20,8 @@ def _schema():
     with dbmod.SessionLocal() as session:
         seed(session)
     yield
+    dbmod.engine.dispose()
+    shutil.rmtree(_TMP_DIR, ignore_errors=True)  # don't leave a temp DB behind on every run
 
 
 @pytest.fixture
