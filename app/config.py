@@ -1,7 +1,7 @@
 """Application settings, read from environment variables (and a local .env file)."""
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     gemini_fallback_model: str = "gemini-2.5-flash-lite"
-    public_url: str = "http://localhost:8000"
+    # Render sets RENDER_EXTERNAL_URL automatically; PUBLIC_URL overrides it.
+    public_url: str = Field("http://localhost:8000", validation_alias=AliasChoices("PUBLIC_URL", "RENDER_EXTERNAL_URL"))
 
     travel_speed_kmph: float = 25.0      # ETA travel = straight-line km / this speed
     sim_speed: float = 10.0              # order simulator runs this many times faster than real time
