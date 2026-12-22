@@ -20,9 +20,11 @@ class FakeLLM:
     def __init__(self, script):
         self.script = list(script)
         self.requests = []
+        self.declarations = []
 
     async def stream(self, system, contents, declarations):
         self.requests.append((system, list(contents)))
+        self.declarations.append(list(declarations))
         step = self.script.pop(0)
         if callable(step):
             step = step()
@@ -144,3 +146,47 @@ async def test_unexpected_llm_error_ends_turn_cleanly(live_server):
     events, _ = await _run(Genie(get_settings(), live_server, llm=ExplodingLLM()), uid, "hi")
     kinds = [e["type"] for e in events]
     assert "error" in kinds and kinds[-1] == "done"
+
+
+async def test_tool_budget_exhausted_answers_from_results_instead_of_giving_up(live_server):
+    """Eval intent 20: the model kept searching. At the limit Genie must answer (tools off), not say 'got stuck'."""
+    from app.agent.genie import MAX_TOOL_STEPS
+    from app.models import Message
+
+    uid = _user(live_server, city="Mumbai")
+    search = [("call", "search_restaurants", {"cuisine": "Desserts"})]
+    final = "There are no dessert places in Mumbai on Twiggy. Would you like a South Indian sweet dish instead?"
+    llm = FakeLLM([search] * (MAX_TOOL_STEPS + 1) + [[("text", final)]])
+    events, conv = await _run(Genie(get_settings(), live_server, llm=llm), uid, "a dessert under 150")
+
+    text = "".join(e["text"] for e in events if e["type"] == "text_delta")
+    assert "got stuck" not in text
+    assert final in text
+    assert llm.declarations[-1] == []            # the last call could only answer, not call tools
+    assert "tool budget" in str(llm.requests[-1][1][-1])  # and was told why
+    assert events[-1]["type"] == "done"
+    with SessionLocal() as s:                    # history stays valid: no unanswered function call is saved
+        last = s.scalars(select(Message).where(Message.conversation_id == conv).order_by(Message.id.desc())).first()
+    assert last.role == "model" and "function_call" not in str(last.tool_calls)
+
+
+async def test_high_value_order_goes_through_when_model_jumps_ahead(live_server):
+    """Eval intent 101: the model sent confirm_high_value=true on the FIRST yes. Genie must block that and ask,
+    and the user's SECOND yes must then place the order (it used to stay blocked forever)."""
+    uid = _user(live_server, city="Mumbai")  # D0001 Mysore Masala Dosa, Rs 343 x 7 = Rs 2401
+    place = lambda: [("call", "place_order", {"confirmation_id": _latest_cid(uid), "confirm_high_value": True})]  # noqa: E731
+    genie = Genie(get_settings(), live_server, llm=FakeLLM([
+        [("call", "add_to_cart", {"dish_id": "D0001", "qty": 7})],
+        [("call", "preview_order", {})],
+        [("text", "7 x Mysore Masala Dosa, Rs 2401. Place it?")],
+        place,                                                   # turn 2: too early, must be blocked
+        [("text", "That is Rs 2401, above Rs 2,000. Please confirm this amount.")],
+        place,                                                   # turn 3: second yes, must go through
+        [("text", "Placed!")],
+    ]))
+    _, conv = await _run(genie, uid, "order 7 dosas")
+    events, _ = await _run(genie, uid, "yes", conv)
+    blocked = [e for e in events if e["type"] == "tool_result" and e["name"] == "place_order"]
+    assert blocked[0]["ok"] is False and _orders(uid) == 0
+    events, _ = await _run(genie, uid, "yes", conv)
+    assert _orders(uid) == 1, [e for e in events if e["type"] == "tool_result"]

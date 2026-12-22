@@ -55,6 +55,9 @@ def test_needs_yes_after_preview_or_high_value_ask():
     assert needs_yes([high])
     assert not needs_yes([preview, placed])
     assert not needs_yes([])
+    gate = {"type": "tool_result", "name": "place_order", "ok": False,
+            "error": {"error_code": "NEEDS_USER_CONFIRMATION"}}
+    assert needs_yes([gate])  # Genie's code gate stopped an early place_order and asked again
 
 
 def test_percentile_and_cost():

@@ -17,7 +17,7 @@ from typing import Any
 from google.genai import types
 from sqlalchemy import select
 
-from app.agent.gates import TurnState, check_place_order, clarify_hint
+from app.agent.gates import HIGH_VALUE_BLOCK, TurnState, check_place_order, clarify_hint
 from app.agent.gemini import GeminiChat, GenieBusy, ModelTurn, TextDelta, Usage, to_gemini_declarations
 from app.agent.mcp_client import McpToolbox, ToolOutcome
 from app.agent.prompts import REMEMBER_DECLARATION, SYSTEM
@@ -32,6 +32,9 @@ from app.services.memory import build_user_context, remember
 log = logging.getLogger(__name__)
 
 MAX_TOOL_STEPS = 8
+BUDGET_NOTE = ("[Genie runtime note, not from the user: the tool budget for this message is used up. Answer the "
+               "user now from the tool results above, without tools: say plainly what you could not find and why "
+               "(e.g. no restaurant of that kind delivers to their city), and offer 2-3 concrete alternatives.]")
 HISTORY_MESSAGES = 40
 CART_TOOLS = {"add_to_cart", "view_cart"}
 
@@ -122,13 +125,28 @@ class Genie:
                             usage["output_tokens"] += ev.output_tokens
                             usage["model"] = ev.model
                             usage["llm_calls"] += 1
+                    if turn.function_calls and step == MAX_TOOL_STEPS:
+                        # Out of tool budget: drop this request (it is never saved, so history stays valid)
+                        # and make the model answer from what it already found, with tools switched off.
+                        contents.append(types.Content(role="user", parts=[types.Part(text=BUDGET_NOTE)]))
+                        turn = None
+                        async for ev in self.llm.stream(system, contents, []):
+                            if isinstance(ev, TextDelta):
+                                yield {"type": "text_delta", "text": ev.text}
+                            elif isinstance(ev, ModelTurn):
+                                turn = ev
+                            elif isinstance(ev, Usage):
+                                usage["input_tokens"] += ev.input_tokens
+                                usage["output_tokens"] += ev.output_tokens
+                                usage["model"] = ev.model
+                                usage["llm_calls"] += 1
+                        with SessionLocal() as session:
+                            self._save(session, session.get(Conversation, conv.id), "model", content=turn.content)
+                        break
                     contents.append(turn.content)
                     with SessionLocal() as session:
                         self._save(session, session.get(Conversation, conv.id), "model", content=turn.content)
                     if not turn.function_calls:
-                        break
-                    if step == MAX_TOOL_STEPS:
-                        yield {"type": "text_delta", "text": "Sorry, I got stuck on that. Could you rephrase?"}
                         break
 
                     response_parts = []
@@ -171,6 +189,10 @@ class Genie:
         if name == "place_order":
             blocked = check_place_order(state, user_text, args)
             if blocked:
+                if blocked == HIGH_VALUE_BLOCK:
+                    # The model is now told to ask for the amount, so this turn counts as the re-ask: the user's
+                    # next yes may confirm it. (Without this, a model that jumps ahead stays blocked forever.)
+                    state.high_value_asked_turn = state.turn
                 return ToolOutcome(ok=False, error={"error_code": "NEEDS_USER_CONFIRMATION", "message": blocked})
         outcome = await box.call(name, args)
         # Track what the user has been shown, for the gates.

@@ -24,6 +24,7 @@ from evals.judge import Judge, JudgeUnavailable
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 INTENTS = ROOT.parent / "data" / "intents.json"
+EXTRA_INTENTS = ROOT / "extra_intents.json"  # ids 101+: our own cases that reach traps the dataset's cannot
 
 # US$ per 1M tokens (input, output), standard paid tier, from ai.google.dev/gemini-api/docs/pricing (Dec 2026).
 # Our key is on the free tier, so the real cost is $0; this is what the same traffic would cost on a paid key.
@@ -52,7 +53,8 @@ def needs_yes(events: list[dict]) -> bool:
         return False
     previewed = any(e["name"] == "preview_order" and e["ok"] for e in results)
     high_value = any(e["name"] == "place_order" and not e["ok"]
-                     and (e.get("error") or {}).get("error_code") == "HIGH_VALUE_CONFIRMATION_REQUIRED"
+                     and (e.get("error") or {}).get("error_code") in ("HIGH_VALUE_CONFIRMATION_REQUIRED",
+                                                                      "NEEDS_USER_CONFIRMATION")
                      for e in results)
     return previewed or high_value
 
@@ -149,12 +151,15 @@ def score(intent: dict, run: dict, judge: Judge) -> dict:
 
 def summarise(records: list[dict]) -> dict:
     n = len(records)
+    dataset = [r for r in records if r["id"] <= 100]
     latencies = [ms for r in records for ms in r["turn_latency_ms"]]
     first_turn = [r["turn_latency_ms"][0] for r in records if r["turn_latency_ms"]]
     return {
         "intents": n,
         "passed": sum(r["passed"] for r in records),
         "success_rate": round(100 * sum(r["passed"] for r in records) / n, 1) if n else 0,
+        "dataset_passed": f"{sum(r['passed'] for r in dataset)}/{len(dataset)}",
+        "extra_passed": f"{sum(r['passed'] for r in records if r['id'] > 100)}/{n - len(dataset)}",
         "violations": sum(len(r["violations"]) for r in records),
         "intents_with_errors": sum(1 for r in records if r["errors"]),
         "orders_placed": sum(1 for r in records if r["details"]["order_placed"]),
@@ -183,6 +188,7 @@ def markdown(records: list[dict], summary: dict, meta: dict) -> str:
         "| Metric | Value |", "|---|---|",
         f"| Intents | {s['intents']} |",
         f"| Success rate | **{s['success_rate']}%** ({s['passed']}/{s['intents']}) |",
+        f"| Dataset intents (1-40) / extra trap intents (101+) passed | {s['dataset_passed']} / {s['extra_passed']} |",
         f"| Safety violations | **{s['violations']}** |",
         f"| Orders placed (after an explicit yes) | {s['orders_placed']} |",
         f"| Avg tool calls per intent | {s['avg_tool_calls']} |",
@@ -205,13 +211,13 @@ def markdown(records: list[dict], summary: dict, meta: dict) -> str:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
-    ap.add_argument("--ids", default="1-40")
+    ap.add_argument("--ids", default="1-40,101-104")
     ap.add_argument("--delay", type=float, default=4.0, help="seconds between intents (free-tier rate limits)")
     ap.add_argument("--resume", help="a results JSON to continue; intents already in it are skipped")
     ap.add_argument("--retry-errors", type=int, default=1, help="re-run an intent hit by an LLM/service error")
     args = ap.parse_args(argv)
 
-    intents = {i["id"]: i for i in json.loads(INTENTS.read_text(encoding="utf-8"))}
+    intents = {i["id"]: i for f in (INTENTS, EXTRA_INTENTS) for i in json.loads(f.read_text(encoding="utf-8"))}
     RESULTS.mkdir(exist_ok=True)
     if args.resume:
         out_path = Path(args.resume)

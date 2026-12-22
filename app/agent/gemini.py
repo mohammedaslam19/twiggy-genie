@@ -53,7 +53,7 @@ class GeminiChat:
     def _config(self, system: str, declarations) -> types.GenerateContentConfig:
         return types.GenerateContentConfig(
             system_instruction=system,
-            tools=[types.Tool(function_declarations=declarations)],
+            tools=[types.Tool(function_declarations=declarations)] if declarations else None,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             temperature=0.2,
         )

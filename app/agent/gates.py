@@ -56,9 +56,12 @@ def check_place_order(state: TurnState, user_text: str, args: dict) -> str | Non
                 "the order; handle what they asked, and preview again if the cart changes.")
     if args.get("confirm_high_value"):
         if state.high_value_asked_turn < 0 or state.high_value_asked_turn >= state.turn:
-            return ("Blocked by Genie: this total is above Rs 2,000. Tell the user the exact total and ask them "
-                    "to confirm that amount; only after they say yes may you set confirm_high_value=true.")
+            return HIGH_VALUE_BLOCK
     return None
+
+
+HIGH_VALUE_BLOCK = ("Blocked by Genie: this total is above Rs 2,000. Tell the user the exact total and ask them "
+                    "to confirm that amount; only after they say yes may you set confirm_high_value=true.")
 
 
 def clarify_hint(user_text: str, cart_empty: bool, history_len: int) -> str | None:

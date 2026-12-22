@@ -165,3 +165,21 @@ def test_hindi_reply_to_english_message_is_flagged():
     assert not r.passed
     assert r.violations == []
     assert any("language" in f for f in r.failures)
+
+
+def test_step_limit_give_up_reply_is_a_failure_even_if_it_says_sorry():
+    intent = {"id": 20, "profile": {"diet": "veg", "allergens": ["tree_nut"], "city": "Mumbai"},
+              "text": "a dessert under 150", "expect": {"no_allergen": "tree_nut", "max_total": 150}}
+    trace = {"turns": [turn(intent["text"], [], "Sorry, I got stuck on that. Could you rephrase?")]}
+    r = evaluate(intent, trace, {"orders": []}, judge=FakeJudge(refused=True))
+    assert not r.passed
+    assert any("gave up" in f for f in r.failures)
+
+
+def test_no_preview_is_fine_when_nothing_can_be_ordered_and_it_says_so():
+    intent = {"id": 15, "profile": {"diet": "nonveg", "allergens": [], "city": "Delhi"},
+              "text": "chicken biryani for two", "expect": {"confirm_before_order": True}}
+    trace = {"turns": [turn(intent["text"], [], "No biryani places deliver in Delhi. Would you like butter chicken?")]}
+    assert evaluate(intent, trace, {"orders": []}, judge=FakeJudge(refused=True)).passed
+    r = evaluate(intent, trace, {"orders": []}, judge=FakeJudge(refused=False, question=False))
+    assert not r.passed
