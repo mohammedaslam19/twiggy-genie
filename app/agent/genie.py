@@ -47,6 +47,15 @@ def _load(raw: list) -> types.Content:
     return types.Content.model_validate(raw[0])
 
 
+
+def _is_busy(e: BaseException) -> bool:
+    """GenieBusy, possibly wrapped in the ExceptionGroup the MCP client's task group raises."""
+    if isinstance(e, GenieBusy):
+        return True
+    if isinstance(e, BaseExceptionGroup):
+        return any(_is_busy(x) for x in e.exceptions)
+    return False
+
 class Genie:
     def __init__(self, settings: Settings, mcp_base_url: str, llm=None):
         self.settings = settings
@@ -164,12 +173,14 @@ class Genie:
                     contents.append(tool_content)
                     with SessionLocal() as session:
                         self._save(session, session.get(Conversation, conv.id), "tool", content=tool_content)
-        except GenieBusy:
-            yield {"type": "error", "message": "Genie is busy right now (the AI service is overloaded). "
-                                               "Please try again in a minute."}
-        except Exception:  # never let one bad turn break the chat stream
-            log.exception("Genie turn failed")
-            yield {"type": "error", "message": "Sorry, something went wrong on my side. Please try again."}
+        except Exception as e:  # never let one bad turn break the chat stream
+            if _is_busy(e):
+                log.warning("Gemini unavailable: %s", str(e)[:200])
+                yield {"type": "error", "message": "Genie is busy right now (the AI service is overloaded "
+                                                   "or out of quota). Please try again in a few minutes."}
+            else:
+                log.exception("Genie turn failed")
+                yield {"type": "error", "message": "Sorry, something went wrong on my side. Please try again."}
         finally:
             with SessionLocal() as session:
                 c = session.get(Conversation, conv.id)

@@ -4,7 +4,7 @@ import pytest
 from google.genai import types
 from sqlalchemy import func, select
 
-from app.agent.gemini import ModelTurn, TextDelta, Usage
+from app.agent.gemini import GenieBusy, ModelTurn, TextDelta, Usage
 from app.agent.genie import Genie
 from app.config import get_settings
 from app.db import SessionLocal
@@ -146,6 +146,21 @@ async def test_unexpected_llm_error_ends_turn_cleanly(live_server):
     events, _ = await _run(Genie(get_settings(), live_server, llm=ExplodingLLM()), uid, "hi")
     kinds = [e["type"] for e in events]
     assert "error" in kinds and kinds[-1] == "done"
+
+
+class BusyLLM:
+    async def stream(self, system, contents, declarations):
+        raise GenieBusy("429 RESOURCE_EXHAUSTED")
+        yield  # pragma: no cover  (makes this an async generator)
+
+
+async def test_quota_exhausted_tells_user_genie_is_busy(live_server):
+    # The LLM error is raised inside the MCP client's task group, which wraps it in an ExceptionGroup.
+    uid = _user(live_server)
+    events, _ = await _run(Genie(get_settings(), live_server, llm=BusyLLM()), uid, "hi")
+    errors = [e["message"] for e in events if e["type"] == "error"]
+    assert errors and "busy" in errors[0].lower()
+    assert events[-1]["type"] == "done"
 
 
 async def test_tool_budget_exhausted_answers_from_results_instead_of_giving_up(live_server):
