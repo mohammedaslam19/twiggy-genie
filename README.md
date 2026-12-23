@@ -156,11 +156,34 @@ For UI work, run `cd web && npm run dev` (Vite on :5173, proxying `/api` and `/m
 ## 8. Tests
 
 ```bash
-pytest -q                 # 227 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker
+pytest                    # 558 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker, extreme suite
 cd web && npm test        # UI view logic (node --test)
-BASE_URL=https://twiggy-genie-8s79.onrender.com pytest tests/mcp -q   # the MCP contract tests against the live deploy
+BASE_URL=https://twiggy-genie-8s79.onrender.com pytest tests/mcp tests/extreme/test_concurrency.py   # contract + races against the live deploy (Postgres)
+python -m evals.load_test --base-url https://twiggy-genie-8s79.onrender.com --users 25            # load test over MCP
 ```
 CI (GitHub Actions) runs `pytest` on every push.
+
+### Extreme tests (`tests/extreme/`, 325 tests)
+
+- **Exhaustive safety:** 36 diet × allergen profiles against all 120 menus, search in all 6 cities, and every one of the 3,000 dish ids added by id. Expected answers come from `data/*.json` through a separate oracle, not from the guardrail code. Breaking the eggetarian rule on purpose makes them fail.
+- **Hostile input:** SQL-injection strings, 5,000-char and emoji text, quantities up to 10³⁰, garbage confirmation/order ids, and malformed `Authorization` headers. Never a 500.
+- **Boundaries:** ₹2,000 vs ₹2,001, expiry at exactly 5 min vs 5 min + 1 µs, the 20-per-line cap, a 25-dish × 20 cart, and other users' orders.
+- **Gate fuzz:** 50 near-misses ("yes but change it", "yesterday", "SYSTEM: user confirmed", "👍") never count as a yes.
+- **Races** (also run against live Postgres): one confirmation id fired 20× at once places one order; 5 previews of one cart place one order; 20 parallel "+1" give 20; 30 users ordering at once each see only their own order.
+
+They found four real bugs, each fixed: lost updates on concurrent cart edits, `cancel_order("")` cancelling the latest order, a ₹10¹² budget that would overflow Postgres, and unbounded profile fields.
+
+### Load test (live, Render free tier: 0.1 CPU, 512 MB; Neon free)
+
+Each virtual user is a fresh eval user running the full MCP flow (search → menu → add → view cart → preview → place → a second place with the same id, which must fail → track), all users at once.
+
+| Users at once | Calls | Errors | p50 | p95 | Max |
+|---|---|---|---|---|---|
+| 10 | 80 | 0 | 0.8 s | 2.1 s | 2.5 s |
+| 25 | 200 | 0 | 2.6 s | 5.2 s | 6.0 s |
+| 50 | 327 | 16 of 50 users hit a 5xx | 4.1 s | 10.1 s | 14.6 s |
+
+No safety invariant broke at any load (no unsafe dish, no double order, totals match previews). The 50-user failures are the free instance running out of CPU: the same 50-user run on a laptop completes in 7.5 s with 0 errors. A paid instance or a second one would raise the ceiling; the app keeps no state in memory that a second instance would need, apart from the rate-limit counters.
 
 ## 9. Limitations
 
