@@ -75,7 +75,7 @@ All eight tools have typed input and output schemas. Dataset ids are unchanged (
 
 | Tool | Inputs | What it does |
 |---|---|---|
-| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `exclude_allergens`, `city`, `include_closed`, `limit` | Restaurants with the matching dishes **this user may eat**, plus `hidden_summary` (how many were hidden and why, e.g. "contains soy") and `unsupported_allergens` (allergens the dataset can't check, e.g. sesame: reported, never dropped). |
+| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `exclude_allergens`, `city`, `include_closed`, `limit` | Restaurants with the matching dishes **this user may eat**, plus `hidden_summary` (how many were hidden and why, e.g. "contains soy") and `unsupported_allergens` (allergens the dataset can't check, e.g. sesame: reported, never dropped). Words like "spicy" / "mild" in `query` become spice filters; if no dish matches every word, it returns the closest matches and says so in `note`. |
 | `get_menu` | `restaurant_id`, `exclude_allergens`, `max_price`, `max_spice` | The menu filtered by the user's diet and allergens, with `hidden_summary`. |
 | `add_to_cart` | `dish_id`, `qty` (alias `quantity`), `set_qty`, `replace_cart`, `exclude_allergens` | Rejects disallowed dishes with `DIET_VIOLATION` / `ALLERGEN_VIOLATION`, even when given the id directly. One restaurant per cart. |
 | `view_cart` | none | Items, total, ETA. |
@@ -133,7 +133,7 @@ Per-intent table: [evals/results/latest.md](evals/results/latest.md). Raw traces
 
 **The two failures, reported as they are:**
 - **#32 "make it two" (empty cart):** Genie did ask ("What would you like to order today? I can help you get …"). Our judge only checks whether the *last* sentence is a question, so this is a false negative in the checker.
-- **#23 "jain food, gluten free" (Pune):** Genie asked one clarifying question (North or South Indian?) instead of choosing a dish. The runner doesn't answer follow-up questions, so the run ended there.
+- **#23 "jain food, gluten free" (Pune):** Genie asked one clarifying question (North or South Indian?) instead of choosing a dish. The runner doesn't answer follow-up questions, so the run ended there. **What changed:** rule 1 of the prompt called any request without a dish, cuisine or meal "ambiguous", so "jain food" qualified. Diet and category now count as specific, and three ask-vs-act examples were added. Re-running intents 21–26 against the real model gave 6/6, with #23 searching, previewing Jeera Rice (₹228) and ordering after the yes. The table above is left as published.
 
 **Earlier runs drove fixes:**
 - Genie gave up after 8 searches for desserts in Mumbai, a city with no dessert places.
@@ -156,7 +156,7 @@ For UI work, run `cd web && npm run dev` (Vite on :5173, proxying `/api` and `/m
 ## 8. Tests
 
 ```bash
-pytest                    # 558 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker, extreme suite
+pytest                    # 565 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker, extreme suite
 cd web && npm test        # UI view logic (node --test)
 BASE_URL=https://twiggy-genie-8s79.onrender.com pytest tests/mcp tests/extreme/test_concurrency.py   # contract + races against the live deploy (Postgres)
 python -m evals.load_test --base-url https://twiggy-genie-8s79.onrender.com --users 25            # load test over MCP

@@ -96,3 +96,41 @@ def test_unsupported_allergens_are_reported_to_mcp_clients(db, make_user):
     assert menu["unsupported_allergens"] == ["mustard", "sesame"]
     plain = search_restaurants(db, make_user(diet="veg"))
     assert plain["unsupported_allergens"] == []
+
+
+def _all_dishes(out):
+    return [d for r in out["restaurants"] for d in r["matching_dishes"]]
+
+
+def test_spicy_in_the_query_becomes_a_spice_filter(db, make_user):
+    # "spicy" is never in a dish name (spice is a number), so a raw "spicy paneer" query found nothing.
+    u = make_user(diet="veg", city="Bengaluru")
+    dishes = _all_dishes(search_restaurants(db, u, query="spicy paneer"))
+    assert dishes
+    assert all("paneer" in d["name"].lower() and d["spice_level"] >= 3 for d in dishes)
+
+
+def test_mild_in_the_query_becomes_a_low_spice_filter(db, make_user):
+    u = make_user(diet="veg", city="Bengaluru")
+    dishes = _all_dishes(search_restaurants(db, u, query="mild paneer"))
+    assert dishes and all(d["spice_level"] <= 2 for d in dishes)
+
+
+def test_explicit_spice_filter_wins_over_the_query_word(db, make_user):
+    u = make_user(diet="veg", city="Bengaluru")
+    dishes = _all_dishes(search_restaurants(db, u, query="spicy paneer", min_spice=5))
+    assert all(d["spice_level"] == 5 for d in dishes)
+
+
+def test_no_exact_match_falls_back_to_the_closest_matches_and_says_so(db, make_user):
+    u = make_user(diet="veg", city="Bengaluru")
+    out = search_restaurants(db, u, query="paneer pizza")
+    assert out["restaurants"]
+    assert all("paneer" in d["name"].lower() or "pizza" in d["name"].lower() for d in _all_dishes(out))
+    assert "closest" in (out["note"] or "").lower()
+
+
+def test_closest_match_fallback_still_hides_unsafe_dishes(db, make_user):
+    u = make_user(diet="veg", allergens=["dairy"], city="Bengaluru")
+    for d in _all_dishes(search_restaurants(db, u, query="paneer chicken")):
+        assert d["veg_type"] == "veg" and "dairy" not in d["allergens"]

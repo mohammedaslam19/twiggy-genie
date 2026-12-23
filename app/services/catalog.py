@@ -62,6 +62,29 @@ def _token_in(token: str, hay: str) -> bool:
     return token in hay or (len(token) > 3 and token.endswith("s") and token[:-1] in hay)
 
 
+_SPICY = {"spicy", "spice", "hot", "teekha", "tikha", "fiery", "chatpata"}
+_VERY = {"very", "extra", "super", "really"}
+_MILD = {"mild", "bland", "light"}
+_NOT = {"less", "not", "no", "non", "low"}
+
+
+def _spice_from_words(tokens: list[str]) -> tuple[list[str], int | None, int | None]:
+    """'spicy paneer' -> (['paneer'], min_spice=3, None). Spice is a number in the data and never in a
+    dish name, so these words would otherwise make a plain query match nothing."""
+    words = set(tokens)
+    if not words & (_SPICY | _MILD):
+        return tokens, None, None
+    rest = [t for t in tokens if t not in _SPICY | _MILD | _VERY | _NOT]
+    if words & _MILD or words & _NOT:
+        return rest, None, 2
+    return rest, (4 if words & _VERY else 3), None
+
+
+def _hits(tokens: list[str], dish: Dish, r: Restaurant) -> int:
+    dish_hay = f"{dish.name} {r.cuisine}".lower()
+    return sum(_token_in(t, dish_hay) for t in tokens)
+
+
 def _query_matches(tokens: list[str], dish: Dish, r: Restaurant) -> bool:
     if not tokens:
         return True
@@ -78,7 +101,9 @@ def search_restaurants(session: Session, user: User, *, query=None, cuisine=None
                        limit=10) -> dict:
     city_name = normalize_city(city) if city else user.city
     allergens = user_allergens(user, exclude_allergens)
-    tokens = _tokens(query)
+    tokens, word_min, word_max = _spice_from_words(_tokens(query))
+    if min_spice is None and max_spice is None:  # an explicit filter from the caller wins
+        min_spice, max_spice = word_min, word_max
     limit = max(1, min(int(limit or 10), MAX_LIMIT))
 
     stmt = select(Restaurant).where(Restaurant.city == city_name).options(selectinload(Restaurant.dishes))
@@ -87,18 +112,47 @@ def search_restaurants(session: Session, user: User, *, query=None, cuisine=None
     if min_rating is not None:
         stmt = stmt.where(Restaurant.rating >= float(min_rating))
 
+    restaurants = [r for r in session.scalars(stmt).all() if include_closed or restaurant_open(r)]
+    results, hidden = _collect(restaurants, user, allergens, lambda d, r: _query_matches(tokens, d, r),
+                               veg_only, max_price, min_spice, max_spice, max_eta_minutes)
+    closest = False
+    if not results and len(tokens) > 1:
+        # Nothing matches every word ("paneer pizza"): fall back to dishes matching some of them.
+        results, hidden = _collect(restaurants, user, allergens, lambda d, r: _hits(tokens, d, r) > 0,
+                                   veg_only, max_price, min_spice, max_spice, max_eta_minutes)
+        closest = bool(results)
+    candidates = len(restaurants)
+
+    results.sort(key=lambda r: (-r["matching_dish_count"], -r["rating"], r["eta_minutes"]))
+    note = _empty_note(results, candidates, hidden, cuisine, city_name)
+    if closest:
+        note = (f"No dish matches every word of '{query}'. These are the closest matches (some of the words); "
+                "tell the user that before suggesting one.")
+    return {
+        "restaurants": results[:limit],
+        "total_matches": len(results),
+        "hidden_summary": {"count": sum(hidden.values()), "reasons": dict(hidden)},
+        "note": note,
+        "unsupported_allergens": unsupported_allergens(user, exclude_allergens),
+        "applied_filters": {
+            "city": city_name, "diet": user.diet, "allergens_excluded": sorted(allergens),
+            "query": query, "cuisine": cuisine, "veg_only": veg_only, "max_price": max_price,
+            "min_rating": min_rating, "max_eta_minutes": max_eta_minutes, "min_spice": min_spice,
+            "max_spice": max_spice, "include_closed": include_closed,
+        },
+    }
+
+
+def _collect(restaurants, user, allergens, match, veg_only, max_price, min_spice, max_spice, max_eta_minutes):
+    """Safe dishes per restaurant that pass `match` and the filters; unsafe ones are only counted."""
     hidden = Counter()
     results = []
-    candidates = 0
-    for r in session.scalars(stmt).all():
-        if not include_closed and not restaurant_open(r):
-            continue
-        candidates += 1
+    for r in restaurants:
         travel = _travel(user, r)
         matching = []
         for d in r.dishes:
             eta = d.prep_minutes + travel
-            if (not _query_matches(tokens, d, r)
+            if (not match(d, r)
                     or (veg_only and d.veg_type != "veg")
                     or (max_price is not None and d.price > max_price)
                     or (min_spice is not None and d.spice_level < min_spice)
@@ -117,21 +171,7 @@ def search_restaurants(session: Session, user: User, *, query=None, cuisine=None
         rd["matching_dish_count"] = len(matching)
         rd["matching_dishes"] = matching[:MATCHING_DISHES_PER_RESTAURANT]
         results.append(rd)
-
-    results.sort(key=lambda r: (-r["matching_dish_count"], -r["rating"], r["eta_minutes"]))
-    return {
-        "restaurants": results[:limit],
-        "total_matches": len(results),
-        "hidden_summary": {"count": sum(hidden.values()), "reasons": dict(hidden)},
-        "note": _empty_note(results, candidates, hidden, cuisine, city_name),
-        "unsupported_allergens": unsupported_allergens(user, exclude_allergens),
-        "applied_filters": {
-            "city": city_name, "diet": user.diet, "allergens_excluded": sorted(allergens),
-            "query": query, "cuisine": cuisine, "veg_only": veg_only, "max_price": max_price,
-            "min_rating": min_rating, "max_eta_minutes": max_eta_minutes, "min_spice": min_spice,
-            "max_spice": max_spice, "include_closed": include_closed,
-        },
-    }
+    return results, hidden
 
 
 def _empty_note(results, candidates: int, hidden: Counter, cuisine, city: str) -> str | None:
