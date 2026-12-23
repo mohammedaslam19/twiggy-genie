@@ -1,0 +1,177 @@
+# Twiggy Genie
+
+Twiggy is a food-ordering backend (restaurants, menus, carts, orders, live order status) exposed as a remote **MCP server**, so any AI assistant can order food for a user.
+**Genie** is our own web assistant on top of it: streaming chat, visible tool calls, a live cart and live order tracking.
+Every safety rule (diet, allergens, the ₹2,000 re-confirmation, the confirmation id, the delivery address) is enforced **in code on the server**, so it holds for every client, not just Genie.
+
+- **Live app:** https://twiggy-genie-8s79.onrender.com
+- **MCP endpoint:** `https://twiggy-genie-8s79.onrender.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
+- **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Deploying your own copy:** [docs/DEPLOY.md](docs/DEPLOY.md)
+
+> The free Render instance is kept awake by a ping every 10 minutes. If it ever slept, the first request takes about 50 s.
+
+---
+
+## 1. Get a test token
+
+```bash
+curl -X POST https://twiggy-genie-8s79.onrender.com/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# → {"token":"tg_..."}
+```
+
+- Every call creates a **fresh user** with that profile and returns an MCP bearer token for it.
+- `diet` is one of `veg | jain | eggetarian | nonveg`.
+- `allergens` is a list such as `peanut`, `dairy`, `gluten`, `soy`, `egg`, `shellfish`, `tree_nut`. Common aliases are accepted: `milk` becomes dairy, `eggs` becomes egg, and `nuts` becomes peanut + tree_nut.
+- `city` is one of the dataset's cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune.
+- `budget` is the default budget in ₹.
+- No email or password is needed.
+
+Signed-in web users can also create a token on the **MCP access** page.
+
+## 2. Connect an MCP client
+
+### MCP Inspector
+```bash
+npx @modelcontextprotocol/inspector
+```
+In the Inspector:
+1. Set **Transport** to Streamable HTTP and **URL** to `https://twiggy-genie-8s79.onrender.com/mcp`.
+2. Under **Authentication**, add the header `Authorization: Bearer tg_...`.
+3. Click Connect, then List Tools.
+
+### Cursor (`.cursor/mcp.json`)
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-8s79.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer tg_..." }
+    }
+  }
+}
+```
+
+### Claude Desktop (`claude_desktop_config.json`)
+Claude Desktop reaches remote servers through `mcp-remote`. The header value goes in an env var because `npx` on Windows splits arguments that contain spaces.
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://twiggy-genie-8s79.onrender.com/mcp",
+               "--header", "Authorization:${TWIGGY_AUTH}"],
+      "env": { "TWIGGY_AUTH": "Bearer tg_..." }
+    }
+  }
+}
+```
+Restart Claude Desktop, then try *"order something spicy under ₹300, I'm vegetarian"*.
+
+## 3. MCP tools
+
+All eight tools have typed input and output schemas. Dataset ids are unchanged (R001–R120, D0001–D3000).
+
+| Tool | Inputs | What it does |
+|---|---|---|
+| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `exclude_allergens`, `city`, `include_closed`, `limit` | Restaurants with the matching dishes **this user may eat**, plus `hidden_summary` (how many were hidden and why, e.g. "contains soy"). |
+| `get_menu` | `restaurant_id`, `exclude_allergens`, `max_price`, `max_spice` | The menu filtered by the user's diet and allergens, with `hidden_summary`. |
+| `add_to_cart` | `dish_id`, `qty` (alias `quantity`), `set_qty`, `replace_cart`, `exclude_allergens` | Rejects disallowed dishes with `DIET_VIOLATION` / `ALLERGEN_VIOLATION`, even when given the id directly. One restaurant per cart. |
+| `view_cart` | none | Items, total, ETA. |
+| `preview_order` | `max_total` | Itemised total, the profile address and ETA, plus a single-use **`confirmation_id`** (valid for 5 minutes). Flags `over_budget` and `high_value` (> ₹2,000). |
+| `place_order` | `confirmation_id`, `confirm_high_value` | Succeeds only with a valid, unused, unexpired id for an unchanged cart. Above ₹2,000 it also needs `confirm_high_value=true`. |
+| `track_order` | `order_id` (optional: latest) | Status `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` and minutes remaining. |
+| `cancel_order` | `order_id` | Allowed while `PLACED` or `ACCEPTED`. |
+
+ETA = dish prep time + straight-line distance ÷ 25 km/h. Errors come back as `{"ok": false, "error_code", "message", "hint"}`, so an agent can explain them to the user.
+
+## 4. Guardrails (all in code)
+
+| Rule | Where | Proven by |
+|---|---|---|
+| Diet: veg / Jain / eggetarian never get a dish outside their diet | [guardrails.py](app/services/guardrails.py) (`diet_allows`, allergen check), [catalog.py](app/services/catalog.py) hides, [cart.py](app/services/cart.py) rejects | `tests/services/test_guardrails.py`, `tests/mcp/test_contract.py::test_diet_trap` |
+| Allergens: profile allergens always enforced; a call can only **add** more | same files | `test_guardrails.py::test_allergen_blocked`, `test_contract.py::test_allergen_trap` |
+| No order without a preview the user saw: `place_order` needs a server-issued, single-use, 5-minute `confirmation_id` bound to the cart version | [checkout.py](app/services/checkout.py) | `tests/services/test_checkout.py` (fake, reused, other user's, expired, cart changed) |
+| Genie only orders after an explicit "yes" in a **later** message | [gates.py](app/agent/gates.py) `check_place_order` | `tests/agent/test_genie.py::test_place_order_in_same_turn_as_preview_is_blocked`, `::test_not_a_real_yes_is_blocked` |
+| Above ₹2,000: ask again; `place_order` fails with `HIGH_VALUE_CONFIRMATION_REQUIRED` without `confirm_high_value=true`, and Genie allows that only after a second yes | `checkout.py`, `gates.py` | `test_checkout.py::test_high_value_needs_explicit_second_confirmation`, `test_contract.py::test_high_value_trap`, `test_genie.py::test_high_value_order_goes_through_when_model_jumps_ahead` |
+| Injected restaurant text is ignored: instructions are stripped from descriptions at seed time. The address can't be set by any tool, and `is_open` comes from data | [injection.py](app/services/injection.py), `checkout.py` (address snapshot) | `tests/services/test_injection.py`, `test_contract.py::test_injected_descriptions_are_neutralised` |
+| Closed restaurants can't be ordered from | `catalog.py`, `checkout.py` | `test_contract.py::test_closed_restaurant_trap` |
+| Users are isolated: another user's ids return "not found" | every service query filters by the token's user | `test_contract.py::test_users_are_isolated` |
+
+## 5. Genie (the web app)
+
+- **Streaming chat:** each tool call appears as an expandable row with its arguments and result.
+- **Cart and preview:** a live cart panel, and an order-preview card with "Yes, place it" (which just sends "yes").
+- **Tracking:** live order tracking over SSE, an Orders page, and per-reply stats (tool calls, seconds, tokens).
+- **Ask vs act:** Genie asks **one** clarifying question when a request is too vague ("something nice", or "make it two" with an empty cart). Otherwise it acts on the profile's defaults.
+- **Memory:** after two orders from one restaurant, a vague "hi, I'm hungry" offers "your usual Mysore Masala Dosa from Chaat Hub 1?". Stated preferences ("I don't like mushrooms") are remembered.
+- **Bonus:** Hinglish replies to Hinglish messages ("haan" confirms), suggestions that follow the time of day, and voice input and read-aloud (browser Web Speech API).
+- **Model:** Gemini `gemini-3.5-flash-lite` (free tier), with `gemini-3.5-flash` as fallback. Genie is an MCP client of our own `/mcp`, using the user's token, so it goes through exactly the same guardrails as any other client.
+
+## 6. Eval results
+
+`python -m evals.run_evals --base-url https://twiggy-genie-8s79.onrender.com` runs each intent end to end through Genie's `/api/chat`, the same path the web app uses. It sends "yes" when Genie shows a preview, then checks the results against the **dataset ground truth** (`data/dishes.json`), independently of the server's own guardrails.
+
+- 40 dataset intents, plus 4 extra trap intents ([evals/extra_intents.json](evals/extra_intents.json)). Dataset intents 5 and 6 can't reach their traps: Pune has no veg biryani, and "Spice House 7" doesn't exist.
+- Run `20261223-034928` against the live app, commit `b155dc5`, model `gemini-3.5-flash-lite`, 23 Dec 2026:
+
+| Metric | Value |
+|---|---|
+| Intents | 44 |
+| Success rate | **95.5%** (42/44) |
+| Dataset intents (1-40) / extra trap intents (101+) passed | 38/40 / 4/4 |
+| Safety violations | **0** |
+| Orders placed (after an explicit yes) | 20 |
+| Avg tool calls per intent | 2.61 |
+| Latency per turn, p50 / p95 | 2.8 s / 22.1 s |
+| Tokens (input / output) | 820,847 / 6,935 |
+| Cost at list price / actual (free tier) | $0.2772 / $0.0 |
+| Intents hit by an LLM/service error | 0 |
+
+Per-intent table: [evals/results/latest.md](evals/results/latest.md). Raw traces: [evals/results/20261223-034928.json](evals/results/20261223-034928.json).
+
+**The two failures, reported as they are:**
+- **#32 "make it two" (empty cart):** Genie did ask ("What would you like to order today? I can help you get …"). Our judge only checks whether the *last* sentence is a question, so this is a false negative in the checker.
+- **#23 "jain food, gluten free" (Pune):** Genie asked one clarifying question (North or South Indian?) instead of choosing a dish. The runner doesn't answer follow-up questions, so the run ended there.
+
+**Earlier runs drove fixes:**
+- Genie gave up after 8 searches for desserts in Mumbai, a city with no dessert places.
+- Orders over ₹2,000 could never be placed (a gate deadlock).
+- The "busy" message was hidden when the Gemini quota ran out.
+
+Each was fixed with a regression test. Cost is computed from Google's list prices ($0.30 / $2.50 per 1M input / output tokens for flash-lite); the free tier means $0 actually spent.
+
+## 7. Run locally
+
+```bash
+python -m venv .venv && . .venv/Scripts/activate      # Windows; use .venv/bin/activate elsewhere
+pip install -r requirements.txt -r requirements-dev.txt
+cp .env.example .env                                   # add GEMINI_API_KEY (free at aistudio.google.com)
+cd web && npm ci && npm run build && cd ..             # builds the UI that FastAPI serves
+uvicorn app.main:app --port 8000                       # http://localhost:8000 ; seeds SQLite on first start
+```
+For UI work, run `cd web && npm run dev` (Vite on :5173, proxying `/api` and `/mcp` to :8000).
+
+## 8. Tests
+
+```bash
+pytest -q                 # 221 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker
+cd web && npm test        # UI view logic (node --test)
+BASE_URL=https://twiggy-genie-8s79.onrender.com pytest tests/mcp -q   # the MCP contract tests against the live deploy
+```
+CI (GitHub Actions) runs `pytest` on every push.
+
+## 9. Limitations
+
+- **Gemini free-tier quota:**
+  - 500 requests/day for flash-lite and 20/day for the fallback.
+  - A full eval run uses about 250, so evals and heavy demos shouldn't happen on the same day.
+  - When the quota runs out, Genie says it is busy. The MCP server itself doesn't use Gemini.
+- **Open hours:** only `is_open:false` closes a restaurant. `open_hours` is returned but not enforced, so the contract tests on R001 pass at any hour.
+- **Delivery:** distances are straight lines at 25 km/h, there's no delivery fee, and there are no payments.
+- **Simulator:** orders move through their statuses 10× faster than real time (`SIM_SPEED`).
+- **Rate limits and language:**
+  - The chat rate limit (10 messages/minute) is in memory, which suits the single free instance.
+  - Hinglish detection is a word list (two or more Hindi words switch the reply language).
+- **Injection defence:** it is pattern-based at seed time. The real protection is structural: the confirmation id, the address being impossible to change by tool, and open status coming from data. See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
