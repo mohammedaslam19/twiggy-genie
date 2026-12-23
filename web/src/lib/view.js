@@ -45,3 +45,19 @@ export function monthStats(orders, now = new Date()) {
 export function addressText(address) {
   return address?.address_text || address?.line1 || ''
 }
+
+export const SPICE = ['', '🌶', '🌶🌶', '🌶🌶🌶', '🌶🌶🌶🌶', '🌶🌶🌶🌶🌶']
+const DISH_EMOJI = [
+  [/biryani|pulao|rice/i, '🍛'], [/dosa|idli|uttapam|vada/i, '🥞'], [/noodle|chow|hakka|ramen/i, '🍜'],
+  [/roll|wrap|kathi/i, '🌯'], [/salad|bowl/i, '🥗'], [/pizza/i, '🍕'], [/burger/i, '🍔'], [/paneer|tikka|kebab/i, '🍢'],
+  [/fish|prawn|crab|seafood/i, '🐟'], [/chicken|mutton|egg/i, '🍗'], [/cake|brownie|jamun|halwa|kheer|ice/i, '🍰'],
+  [/chaat|pani|puri|bhel/i, '🥙'], [/curry|dal|masala|korma/i, '🥘'],
+]
+
+export function dishEmoji(name) {
+  return DISH_EMOJI.find(([re]) => re.test(name || ''))?.[1] || '🍽️'
+}
+
+export const STATUS_LABEL = {
+  PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Preparing', OUT_FOR_DELIVERY: 'On the way', DELIVERED: 'Delivered', CANCELLED: 'Cancelled',
+}

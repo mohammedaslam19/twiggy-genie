@@ -1,17 +1,18 @@
-const SPICE = ['', '🌶', '🌶🌶', '🌶🌶🌶', '🌶🌶🌶🌶', '🌶🌶🌶🌶🌶']
+import { ShieldCheck, ShoppingBag } from 'lucide-react'
+import { SPICE } from '../lib/view.js'
 
 export default function CartPanel({ cart }) {
   const items = cart?.items || []
   return (
     <section className="card cart">
-      <h3>🛒 Cart</h3>
+      <h3><ShoppingBag size={17} /> Your cart</h3>
       {items.length === 0 ? (
-        <p className="muted">Empty. Genie fills this as you chat.</p>
+        <div className="empty-box"><div className="big">🛒</div>Empty. Genie fills this as you chat.</div>
       ) : (
         <>
           <div className="cart-rest">
             {cart.restaurant?.name}
-            {cart.restaurant && !cart.restaurant.is_open && <span className="badge closed">closed</span>}
+            {cart.restaurant && cart.restaurant.is_open === false && <span className="badge closed">closed</span>}
           </div>
           <ul>
             {items.map((i) => (
@@ -22,13 +23,11 @@ export default function CartPanel({ cart }) {
               </li>
             ))}
           </ul>
-          <div className="cart-total">
-            <span>Total</span><strong>₹{cart.total}</strong>
-          </div>
-          {cart.eta_minutes != null && <div className="muted">Arrives in about {cart.eta_minutes} min</div>}
-          <p className="muted small">Genie shows a preview and waits for your “yes” before ordering.</p>
+          <div className="cart-total"><span className="muted">Total</span><strong>₹{cart.total}</strong></div>
+          {cart.eta_minutes != null && <div className="muted small">Arrives in about {cart.eta_minutes} min</div>}
         </>
       )}
+      <div className="cart-note"><ShieldCheck size={14} /> Genie shows a preview and waits for your “yes” before ordering.</div>
     </section>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Bike } from 'lucide-react'
 import { ORDER_STEPS, getToken } from '../api.js'
 
 const LABEL = { PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Preparing', OUT_FOR_DELIVERY: 'On the way', DELIVERED: 'Delivered' }
@@ -26,7 +27,7 @@ export default function OrderTracker({ orderId, onFinal }) {
   const current = snap ? ORDER_STEPS.indexOf(snap.status) : -1
   return (
     <section className="card tracker">
-      <h3>📦 Order {orderId}</h3>
+      <h3><Bike size={17} /> Live tracking <small className="muted" style={{ fontWeight: 500 }}>{orderId}</small></h3>
       {snap?.restaurant && <div className="muted">{snap.restaurant.name} · ₹{snap.total}</div>}
       {snap?.status === 'CANCELLED' ? (
         <div className="badge closed">Cancelled</div>

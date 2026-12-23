@@ -1,17 +1,22 @@
-const LABEL = { PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Preparing', OUT_FOR_DELIVERY: 'On the way', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' }
+import { Receipt } from 'lucide-react'
+import { STATUS_LABEL } from '../lib/view.js'
 
 const when = (iso) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// Past and current orders; clicking one opens its live tracker above.
-export default function OrderHistory({ orders, activeId, onSelect }) {
+// Past and current orders; clicking one opens its live tracker. `limit` shows only the newest few.
+export default function OrderHistory({ orders, activeId, onSelect, limit, onSeeAll, title = 'Your orders' }) {
+  const shown = limit ? orders.slice(0, limit) : orders
   return (
     <section className="card history">
-      <h3>🧾 Your orders</h3>
+      <div className="card-head">
+        <h3><Receipt size={17} /> {title}</h3>
+        {onSeeAll && orders.length > 0 && <button className="link small" onClick={onSeeAll}>See all</button>}
+      </div>
       {orders.length === 0 ? (
-        <p className="muted">No orders yet.</p>
+        <div className="empty-box"><div className="big">🧾</div>No orders yet. Ask Genie for something tasty.</div>
       ) : (
         <ul>
-          {orders.map((o) => (
+          {shown.map((o) => (
             <li key={o.order_id}>
               <button className={o.order_id === activeId ? 'order-row active' : 'order-row'} onClick={() => onSelect(o.order_id)}>
                 <span className="order-main">
@@ -21,7 +26,7 @@ export default function OrderHistory({ orders, activeId, onSelect }) {
                 </span>
                 <span className="order-side">
                   <span>₹{o.total}</span>
-                  <span className={`status s-${o.status}`}>{LABEL[o.status] || o.status}</span>
+                  <span className={`status s-${o.status}`}>{STATUS_LABEL[o.status] || o.status}</span>
                 </span>
               </button>
             </li>

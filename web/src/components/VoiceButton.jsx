@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Mic, Volume2, VolumeX } from 'lucide-react'
 
 const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
 const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -37,12 +38,12 @@ export default function VoiceButton({ onText, speakOn, onToggleSpeak }) {
     <>
       {Recognition && (
         <button type="button" className={listening ? 'icon on' : 'icon'} onClick={toggleMic} title="Speak your order">
-          🎤
+          <Mic size={18} />
         </button>
       )}
       {canSpeak && (
         <button type="button" className={speakOn ? 'icon on' : 'icon'} onClick={onToggleSpeak} title="Read replies aloud">
-          {speakOn ? '🔊' : '🔈'}
+          {speakOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
         </button>
       )}
     </>

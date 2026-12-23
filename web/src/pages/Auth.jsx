@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ALLERGENS, CITIES, DIETS, api } from '../api.js'
+import { Eye, Plug, ShieldCheck } from 'lucide-react'
+import Logo from '../components/Logo.jsx'
 import AllergenPicker from '../components/AllergenPicker.jsx'
 
 export default function Auth({ onSignedIn }) {
@@ -30,9 +32,22 @@ export default function Auth({ onSignedIn }) {
 
   return (
     <div className="auth">
+      <section className="auth-hero">
+        <Logo />
+        <div>
+          <h1>Tell Genie what you’re craving. It handles the rest.</h1>
+          <ul>
+            <li><ShieldCheck /> Respects your diet and allergies, checked in code</li>
+            <li><Eye /> Always shows you a preview before it orders</li>
+            <li><Plug /> Also works inside Claude, Cursor and other AI apps (MCP)</li>
+          </ul>
+        </div>
+        <div className="auth-emoji">🍛 🥗 🌯 🍜 🥞</div>
+      </section>
+      <div className="auth-side">
       <form className="card auth-card" onSubmit={submit}>
-        <h1>🧞 Twiggy Genie</h1>
-        <p className="muted">Order food by chatting. Genie respects your diet and allergies and always shows a preview before it orders.</p>
+        <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+        <p className="muted">{mode === 'login' ? 'Log in to keep ordering with Genie.' : 'Tell us how you eat; Genie will never break it.'}</p>
         <div className="seg">
           <button type="button" className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>Log in</button>
           <button type="button" className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')}>Sign up</button>
@@ -60,8 +75,9 @@ export default function Auth({ onSignedIn }) {
           </>
         )}
         {error && <div className="error">{error}</div>}
-        <button className="primary" disabled={busy}>{busy ? '…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
+        <button className="primary block" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
       </form>
+      </div>
     </div>
   )
 }

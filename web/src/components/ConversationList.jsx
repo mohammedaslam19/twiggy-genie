@@ -1,7 +1,10 @@
-export default function ConversationList({ items, activeId, onOpen }) {
+import { Plus } from 'lucide-react'
+
+export default function ConversationList({ items, activeId, onOpen, open }) {
   return (
-    <aside className="convs">
-      <button className="primary new" onClick={() => onOpen(null)}>+ New chat</button>
+    <aside className={open ? 'convs open' : 'convs'}>
+      <button className="dark new" onClick={() => onOpen(null)}><Plus size={16} /> New chat</button>
+      {items.length > 0 && <div className="convs-label">Recent chats</div>}
       <ul>
         {items.map((c) => (
           <li key={c.id}>
