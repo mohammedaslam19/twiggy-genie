@@ -1,6 +1,6 @@
 """Per-user cart. Every change is checked against the guardrails and bumps cart.version,
 which invalidates any outstanding preview_order confirmation."""
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -58,7 +58,13 @@ def add_to_cart(session: Session, user: User, dish_id: str, qty: int = 1, *, set
                               hint="Do not add this dish. Tell the user why and use search_restaurants "
                                    "to find a safe alternative.")
 
+    # Lock the cart row before reading it, so concurrent edits run one after another instead of
+    # overwriting each other (20 parallel "+1" taps must give 20, not 2). A no-op UPDATE takes the
+    # row lock on Postgres and the write lock on SQLite; it is released at commit or rollback.
+    session.execute(update(Cart).where(Cart.user_id == user.id).values(version=Cart.version)
+                    .execution_options(synchronize_session=False))
     cart = get_cart(session, user)
+    session.refresh(cart)  # re-read under the lock: another request may have just changed it
     if cart.items and cart.restaurant_id != dish.restaurant_id:
         if not replace_cart:
             raise TwiggyError("CART_RESTAURANT_MISMATCH",

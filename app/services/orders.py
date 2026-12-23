@@ -74,6 +74,9 @@ def track_order(session: Session, user: User, order_id: str | None = None, now: 
 
 def cancel_order(session: Session, user: User, order_id: str, now: datetime | None = None) -> dict:
     now = now or utcnow()
+    if not (order_id or "").strip():  # never default to "the latest order" for a destructive action
+        raise TwiggyError("ORDER_NOT_FOUND", "Say which order to cancel.",
+                          hint="Pass the order_id returned by place_order (track_order shows the latest one).")
     order = _get(session, user, order_id)
     status, _ = order_status(order, now)
     if status == "CANCELLED":

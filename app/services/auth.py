@@ -25,6 +25,20 @@ def _sha256(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+# Bounds: the budget column is a 32-bit integer in Postgres, and the address is copied into every preview,
+# order and model prompt, so neither may be unbounded.
+MAX_BUDGET = 1_000_000
+MAX_ADDRESS = 300
+MAX_NAME = 100
+
+
+def _bounded(text: str, limit: int, field: str) -> str | None:
+    text = text.strip()
+    if len(text) > limit:
+        raise TwiggyError("INVALID_INPUT", f"{field} is too long (max {limit} characters).")
+    return text or None
+
+
 def apply_profile(session: Session, user: User, *, diet=None, allergens=None, city=None, budget=None,
                   address_text=None, lat=None, lng=None, name=None) -> User:
     """Validate and set profile fields. Only fields that are passed (not None) change."""
@@ -36,16 +50,18 @@ def apply_profile(session: Session, user: User, *, diet=None, allergens=None, ci
         user.city = normalize_city(city)
         if lat is None or lng is None:
             user.lat, user.lng = city_centroid(session, user.city)
+    if (lat is not None and not -90 <= float(lat) <= 90) or (lng is not None and not -180 <= float(lng) <= 180):
+        raise TwiggyError("INVALID_INPUT", "lat must be -90..90 and lng -180..180.")
     if lat is not None and lng is not None:
         user.lat, user.lng = float(lat), float(lng)
     if budget is not None:
-        if int(budget) <= 0:
-            raise TwiggyError("INVALID_INPUT", "Budget must be a positive number of rupees.")
+        if not 0 < int(budget) <= MAX_BUDGET:
+            raise TwiggyError("INVALID_INPUT", f"Budget must be a positive number of rupees, at most {MAX_BUDGET:,}.")
         user.default_budget = int(budget)
     if address_text is not None:
-        user.address_text = address_text.strip() or None
+        user.address_text = _bounded(address_text, MAX_ADDRESS, "address_text")
     if name is not None:
-        user.name = name.strip() or None
+        user.name = _bounded(name, MAX_NAME, "name")
     return user
 
 
