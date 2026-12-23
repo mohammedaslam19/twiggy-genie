@@ -9,12 +9,13 @@ order can only ever be exactly what was previewed to the user.
 import secrets
 from datetime import datetime, timedelta
 
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.errors import TwiggyError
-from app.models import Confirmation, Dish, Order, Restaurant, User, as_utc, utcnow
+from app.models import Cart, Confirmation, Dish, Order, Restaurant, User, as_utc, utcnow
 from app.services.cart import get_cart, view_cart
 from app.services.guardrails import block_message, dish_block_reason, restaurant_open
 
@@ -112,10 +113,18 @@ def place_order(session: Session, user: User, confirmation_id: str, *, confirm_h
                   eta_minutes=conf.cart_snapshot["eta_minutes"],
                   max_prep_minutes=max(i["prep_minutes"] for i in items),
                   sim_speed=get_settings().sim_speed, placed_at=now, confirmation_id=conf.id)
+    # Claim the previewed cart version atomically: of two concurrent place_order calls for previews of the
+    # same cart, only one can move the version on; the other gets CART_CHANGED.
+    claimed = session.execute(
+        update(Cart).where(Cart.id == cart.id, Cart.version == conf.cart_version)
+        .values(version=Cart.version + 1).execution_options(synchronize_session=False))
+    if claimed.rowcount != 1:
+        session.rollback()
+        raise TwiggyError("CART_CHANGED", "The cart changed after the preview, so this confirmation no longer matches.",
+                          hint="Call preview_order again and show the user the updated cart.")
     conf.used_at = now
     cart.items.clear()
     cart.restaurant_id = None
-    cart.version += 1
     session.add(order)
     try:
         session.commit()

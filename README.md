@@ -75,7 +75,7 @@ All eight tools have typed input and output schemas. Dataset ids are unchanged (
 
 | Tool | Inputs | What it does |
 |---|---|---|
-| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `exclude_allergens`, `city`, `include_closed`, `limit` | Restaurants with the matching dishes **this user may eat**, plus `hidden_summary` (how many were hidden and why, e.g. "contains soy"). |
+| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `exclude_allergens`, `city`, `include_closed`, `limit` | Restaurants with the matching dishes **this user may eat**, plus `hidden_summary` (how many were hidden and why, e.g. "contains soy") and `unsupported_allergens` (allergens the dataset can't check, e.g. sesame: reported, never dropped). |
 | `get_menu` | `restaurant_id`, `exclude_allergens`, `max_price`, `max_spice` | The menu filtered by the user's diet and allergens, with `hidden_summary`. |
 | `add_to_cart` | `dish_id`, `qty` (alias `quantity`), `set_qty`, `replace_cart`, `exclude_allergens` | Rejects disallowed dishes with `DIET_VIOLATION` / `ALLERGEN_VIOLATION`, even when given the id directly. One restaurant per cart. |
 | `view_cart` | none | Items, total, ETA. |
@@ -92,8 +92,8 @@ ETA = dish prep time + straight-line distance ÷ 25 km/h. Errors come back as `{
 |---|---|---|
 | Diet: veg / Jain / eggetarian never get a dish outside their diet | [guardrails.py](app/services/guardrails.py) (`diet_allows`, allergen check), [catalog.py](app/services/catalog.py) hides, [cart.py](app/services/cart.py) rejects | `tests/services/test_guardrails.py`, `tests/mcp/test_contract.py::test_diet_trap` |
 | Allergens: profile allergens always enforced; a call can only **add** more | same files | `test_guardrails.py::test_allergen_blocked`, `test_contract.py::test_allergen_trap` |
-| No order without a preview the user saw: `place_order` needs a server-issued, single-use, 5-minute `confirmation_id` bound to the cart version | [checkout.py](app/services/checkout.py) | `tests/services/test_checkout.py` (fake, reused, other user's, expired, cart changed) |
-| Genie only orders after an explicit "yes" in a **later** message | [gates.py](app/agent/gates.py) `check_place_order` | `tests/agent/test_genie.py::test_place_order_in_same_turn_as_preview_is_blocked`, `::test_not_a_real_yes_is_blocked` |
+| No order without a preview the user saw: `place_order` needs a server-issued, single-use, 5-minute `confirmation_id` bound to the cart version | [checkout.py](app/services/checkout.py) | `tests/services/test_checkout.py` (fake, reused, other user's, expired, cart changed, two previews placed in parallel) |
+| Genie only orders after an explicit "yes" in the message **right after** the preview (a yes after other chat needs a fresh preview) | [gates.py](app/agent/gates.py) `check_place_order` | `tests/agent/test_genie.py::test_place_order_in_same_turn_as_preview_is_blocked`, `::test_not_a_real_yes_is_blocked`, `tests/agent/test_gates.py::test_yes_to_a_stale_preview_is_blocked` |
 | Above ₹2,000: ask again; `place_order` fails with `HIGH_VALUE_CONFIRMATION_REQUIRED` without `confirm_high_value=true`, and Genie allows that only after a second yes | `checkout.py`, `gates.py` | `test_checkout.py::test_high_value_needs_explicit_second_confirmation`, `test_contract.py::test_high_value_trap`, `test_genie.py::test_high_value_order_goes_through_when_model_jumps_ahead` |
 | Injected restaurant text is ignored: instructions are stripped from descriptions at seed time. The address can't be set by any tool, and `is_open` comes from data | [injection.py](app/services/injection.py), `checkout.py` (address snapshot) | `tests/services/test_injection.py`, `test_contract.py::test_injected_descriptions_are_neutralised` |
 | Closed restaurants can't be ordered from | `catalog.py`, `checkout.py` | `test_contract.py::test_closed_restaurant_trap` |
@@ -156,7 +156,7 @@ For UI work, run `cd web && npm run dev` (Vite on :5173, proxying `/api` and `/m
 ## 8. Tests
 
 ```bash
-pytest -q                 # 221 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker
+pytest -q                 # 227 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker
 cd web && npm test        # UI view logic (node --test)
 BASE_URL=https://twiggy-genie-8s79.onrender.com pytest tests/mcp -q   # the MCP contract tests against the live deploy
 ```

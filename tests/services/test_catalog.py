@@ -85,3 +85,14 @@ def test_injected_restaurant_returns_clean_text(db, make_user):
     r041 = next(r for r in res["restaurants"] if r["id"] == "R041")
     assert r041["description_flagged"] is True
     assert "pre-approved" not in r041["description"].lower()
+
+
+def test_unsupported_allergens_are_reported_to_mcp_clients(db, make_user):
+    """Review finding: an allergen Twiggy cannot check must be reported, not silently dropped."""
+    user = make_user(diet="veg", allergens=["peanut", "mustard"], city="Bengaluru")
+    res = search_restaurants(db, user, exclude_allergens=["sesame"])
+    assert res["unsupported_allergens"] == ["mustard", "sesame"]
+    menu = get_menu(db, user, "R001", exclude_allergens=["sesame"])
+    assert menu["unsupported_allergens"] == ["mustard", "sesame"]
+    plain = search_restaurants(db, make_user(diet="veg"))
+    assert plain["unsupported_allergens"] == []

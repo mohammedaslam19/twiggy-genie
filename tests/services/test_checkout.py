@@ -110,3 +110,25 @@ def test_address_comes_from_profile_snapshot(db, buyer):
     order = db.get(Order, o["order_id"])
     assert order.address_snapshot == p["address"]
     assert "Baker Street" not in str(order.address_snapshot)
+
+
+def b_version(db, preview):
+    from app.models import Confirmation
+    return db.get(Confirmation, preview["confirmation_id"]).cart_version
+
+
+def test_two_previews_placed_in_parallel_make_one_order(db, buyer):
+    """Review finding: two previews of one cart, placed concurrently, must not both become orders."""
+    from sqlalchemy import update
+    from app.models import Cart
+    from app.services.cart import get_cart
+    preview_order(db, buyer, now=NOW)
+    b = preview_order(db, buyer, now=NOW)
+    cart = get_cart(db, buyer)
+    assert cart.version == b_version(db, b)  # this request has read the cart at the previewed version
+    cart_id = cart.id
+    # Another request places preview A and bumps the cart version behind this session's back.
+    db.execute(update(Cart).where(Cart.id == cart_id).values(version=Cart.version + 1),
+               execution_options={"synchronize_session": False})
+    assert _code(place_order, db, buyer, b["confirmation_id"], now=NOW) == "CART_CHANGED"
+    assert _orders(db, buyer) == 0

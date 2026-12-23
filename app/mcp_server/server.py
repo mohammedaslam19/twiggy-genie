@@ -79,6 +79,9 @@ class SearchOut(Strict):
     total_matches: int
     hidden_summary: HiddenSummary
     note: str | None = None
+    unsupported_allergens: list[str] = Field(default_factory=list, description=(
+        "Allergens the user named that Twiggy's dish data cannot check. Warn the user: dishes shown are NOT "
+        "verified free of these."))
     applied_filters: dict[str, Any]
 
 
@@ -86,6 +89,9 @@ class MenuOut(Strict):
     restaurant: RestaurantOut
     dishes: list[DishOut]
     hidden_summary: HiddenSummary
+    unsupported_allergens: list[str] = Field(default_factory=list, description=(
+        "Allergens the user named that Twiggy's dish data cannot check. Warn the user: dishes shown are NOT "
+        "verified free of these."))
 
 
 class CartLine(Strict):

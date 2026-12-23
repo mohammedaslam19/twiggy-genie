@@ -1,4 +1,6 @@
 """FastAPI application: REST API, MCP server at /mcp, Genie chat and the web UI, in one process."""
+import logging
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -12,6 +14,21 @@ from app.api import chat, commerce, eval_token, profile, tracking
 from app.errors import TwiggyError
 from app.mcp_server.server import build_mcp, build_mcp_app
 from app.seed import seed
+
+
+_TOKEN_QUERY = re.compile(r"(token=)[^&\s\"]+")
+
+
+class RedactTokens(logging.Filter):
+    """The SSE tracking URL carries ?token= (EventSource cannot send headers); keep it out of access logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(_TOKEN_QUERY.sub(r"\1***", a) if isinstance(a, str) else a for a in record.args)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(RedactTokens())
 
 
 DEFAULT_WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"

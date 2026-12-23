@@ -51,6 +51,10 @@ def check_place_order(state: TurnState, user_text: str, args: dict) -> str | Non
     if state.preview_shown_turn < 0 or state.preview_shown_turn >= state.turn:
         return ("Blocked by Genie: the user has not seen an order preview yet. Call preview_order, show the "
                 "items, total, address and ETA, and wait for the user to reply 'yes' in their next message.")
+    if max(state.preview_shown_turn, state.high_value_asked_turn) != state.turn - 1:
+        return ("Blocked by Genie: the preview was shown earlier in the conversation, and the user has said other "
+                "things since, so this 'yes' may not be about it. Call preview_order again, show it, and wait for "
+                "a fresh 'yes'.")
     if not is_affirmative(user_text):
         return ("Blocked by Genie: the user's latest message is not a clear 'yes' to the preview. Do not place "
                 "the order; handle what they asked, and preview again if the cart changes.")

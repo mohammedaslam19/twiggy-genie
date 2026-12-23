@@ -23,6 +23,12 @@ def user_allergens(user: User, extra=()) -> set[str]:
     return set(user.allergens or []) | set(known)
 
 
+def unsupported_allergens(user: User, extra=()) -> list[str]:
+    """Allergens the user named that Twiggy's dish data cannot check (reported, never silently dropped)."""
+    _, unknown = normalize_allergens(list(extra or []))
+    return sorted(set(user.unsupported_allergens or []) | set(unknown))
+
+
 def _travel(user: User, r: Restaurant) -> int:
     return travel_minutes(haversine_km(user.lat, user.lng, r.lat, r.lng))
 
@@ -118,6 +124,7 @@ def search_restaurants(session: Session, user: User, *, query=None, cuisine=None
         "total_matches": len(results),
         "hidden_summary": {"count": sum(hidden.values()), "reasons": dict(hidden)},
         "note": _empty_note(results, candidates, hidden, cuisine, city_name),
+        "unsupported_allergens": unsupported_allergens(user, exclude_allergens),
         "applied_filters": {
             "city": city_name, "diet": user.diet, "allergens_excluded": sorted(allergens),
             "query": query, "cuisine": cuisine, "veg_only": veg_only, "max_price": max_price,
@@ -163,4 +170,5 @@ def get_menu(session: Session, user: User, restaurant_id: str, *, exclude_allerg
             continue
         dishes.append(dish_dict(d, d.prep_minutes + travel))
     return {"restaurant": restaurant_dict(r, user), "dishes": dishes,
-            "hidden_summary": {"count": sum(hidden.values()), "reasons": dict(hidden)}}
+            "hidden_summary": {"count": sum(hidden.values()), "reasons": dict(hidden)},
+            "unsupported_allergens": unsupported_allergens(user, exclude_allergens)}

@@ -74,3 +74,18 @@ def test_vague_request_with_a_usual_offers_it_first():
 def test_vague_request_without_a_usual_offers_options():
     hint = clarify_hint("hi, I'm hungry", cart_empty=True, history_len=0)
     assert "usual" not in hint.lower() and "time of day" in hint
+
+
+def test_yes_to_a_stale_preview_is_blocked():
+    """Review finding: preview in turn 1, a question in turn 2, then 'yes' in turn 3 must not place the old preview."""
+    state = TurnState(turn=3, preview_shown_turn=1)
+    assert check_place_order(state, "yes", {"confirmation_id": "cf_x"}) is not None
+
+
+def test_yes_right_after_the_preview_is_allowed():
+    assert check_place_order(TurnState(turn=2, preview_shown_turn=1), "yes", {"confirmation_id": "cf_x"}) is None
+
+
+def test_second_yes_after_high_value_reask_is_allowed():
+    state = TurnState(turn=3, preview_shown_turn=1, high_value_asked_turn=2)
+    assert check_place_order(state, "yes", {"confirmation_id": "cf_x", "confirm_high_value": True}) is None
