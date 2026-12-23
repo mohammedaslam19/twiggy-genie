@@ -134,3 +134,21 @@ Because nothing has to keep running, the simulator survives free-tier restarts, 
 | `open_hours` informational, only `is_open` enforced | Keeps the contract tests (R001/D0001) deterministic at any hour | A real deployment would enforce hours |
 | Free Gemini tier, flash-lite primary | $0 to run; fast | 500 requests/day; one full eval run uses about half |
 | Injection patterns at seed time | Cheap and transparent | A new phrasing could slip through layer 1; layers 2–3 are what guarantee safety |
+| Keyword search, no hybrid (keyword + embedding) search | Exact and fast (~15–20 ms) on 3,000 structured rows; safety filters stay exact | Complex or indirect wording isn't understood by search itself (see below) |
+
+### Blocker: hybrid search needs more than the free tier
+
+Search today is a direct keyword filter. Spice words ("spicy", "mild", "teekha") become filters, and a closest-match fallback covers requests where no dish matches every word. That handles plain requests well. It does **not** understand wording that needs meaning rather than matching, such as "something comforting for a rainy day", "light food, my stomach is upset", "what Hyderabadis eat at iftar", or a Hindi/Hinglish dish description. Today the agent (Gemini) has to turn that wording into keywords and filters before searching, and it doesn't always pick the right ones.
+
+**Hybrid search** would fix that: embed every dish once (name, cuisine, description), embed each query, and rank by a blend of keyword score and vector similarity, with the diet and allergen filters still applied first, in code. We didn't build it because of the free tier:
+
+- **The quota is shared:** the Gemini free tier is a small per-day request cap, and Genie's chat already uses most of it. An embedding call on every search would compete with chat for the same quota, and a graders' run could exhaust it.
+- **Latency:** an embedding API call per query adds a network round trip, many times the 15–20 ms search itself.
+- **No local model:** the free Render instance (0.1 CPU, 512 MB) can't run a local embedding model alongside the app.
+- **No free vector store:** pgvector on Neon's free tier is possible, but it adds a dependency and a re-index step, with no quota left to fill it reliably.
+
+**With a paid tier, the plan is short:**
+1. Precompute dish embeddings at seed time into a pgvector column.
+2. Embed the query once per search, cached by query text.
+3. Score each dish as keyword match + vector similarity.
+4. Keep `dish_block_reason` as a hard filter before ranking, so retrieval can only reorder safe dishes, never surface unsafe ones.

@@ -197,4 +197,9 @@ No safety invariant broke at any load (no unsafe dish, no double order, totals m
 - **Rate limits and language:**
   - The chat rate limit (10 messages/minute) is in memory, which suits the single free instance.
   - Hinglish detection is a word list (two or more Hindi words switch the reply language).
+- **Blocker, hybrid search:**
+  - Search is a direct keyword filter: spice words become filters, and there's a closest-match fallback.
+  - Complex or indirect wording ("something comforting for a rainy day", "light food, my stomach is upset") has to be turned into keywords by the agent first.
+  - Hybrid search (keyword + embeddings) would improve accuracy for that wording. It isn't built because every query would need an embedding call, which competes with chat for the free Gemini daily quota and adds latency. The free server (0.1 CPU, 512 MB) also can't run a local embedding model.
+  - The design for a paid tier is in [ARCHITECTURE.md §9](docs/ARCHITECTURE.md#blocker-hybrid-search-needs-more-than-the-free-tier).
 - **Injection defence:** it is pattern-based at seed time. The real protection is structural: the confirmation id, the address being impossible to change by tool, and open status coming from data. See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
