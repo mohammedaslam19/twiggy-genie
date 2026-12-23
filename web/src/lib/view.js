@@ -43,5 +43,5 @@ export function monthStats(orders, now = new Date()) {
 }
 
 export function addressText(address) {
-  return address?.text || address?.line1 || ''
+  return address?.address_text || address?.line1 || ''
 }

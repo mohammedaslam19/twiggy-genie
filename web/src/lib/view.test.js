@@ -53,7 +53,7 @@ test('CATEGORIES: six categories, each with a ready-made request', () => {
 })
 
 test('addressText: text, line1, or empty', () => {
-  assert.equal(addressText({ text: 'Pune (city centre)' }), 'Pune (city centre)')
+  assert.equal(addressText({ address_text: 'Pune (city centre)', city: 'Pune' }), 'Pune (city centre)')
   assert.equal(addressText({ line1: '12 MG Road' }), '12 MG Road')
   assert.equal(addressText(null), '')
 })
