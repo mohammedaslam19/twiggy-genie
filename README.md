@@ -69,6 +69,14 @@ Claude Desktop reaches remote servers through `mcp-remote`. The header value goe
 ```
 Restart Claude Desktop, then try *"order something spicy under ₹300, I'm vegetarian"*.
 
+### ChatGPT (developer mode connectors)
+ChatGPT connectors offer only OAuth or "No authentication", and can't send a custom header. So `/mcp` also accepts the same per-user token in the URL. A real `Authorization` header always wins, and the token is redacted from access logs.
+1. In ChatGPT, open Settings → Apps & Connectors → Advanced, and turn on Developer mode.
+2. Create a connector with **MCP server URL** `https://twiggy-genie-8s79.onrender.com/mcp?token=tg_...` and **Authentication** set to *No authentication*.
+3. In a chat, enable the connector and ask for food.
+
+Choosing *OAuth* gives "Couldn't discover OAuth settings": the server has no OAuth authorization server, only per-user tokens.
+
 ## 3. MCP tools
 
 All eight tools have typed input and output schemas. Dataset ids are unchanged (R001–R120, D0001–D3000).

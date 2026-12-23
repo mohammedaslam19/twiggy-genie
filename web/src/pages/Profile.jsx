@@ -80,6 +80,8 @@ export default function Profile({ user, onSaved, section = 'profile' }) {
             {token && <div className="token"><code>{token}</code></div>}
             <Snippet title="Claude Desktop (claude_desktop_config.json)" text={claudeDesktop} />
             <Snippet title="Cursor (.cursor/mcp.json)" text={cursor} />
+            <Snippet title="ChatGPT (Settings → Connectors → Create; Authentication: No authentication)"
+              text={`${mcpUrl}?token=${shown}`} />
           </section>
         </div>
       </div>

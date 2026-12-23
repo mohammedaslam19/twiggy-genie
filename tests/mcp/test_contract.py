@@ -156,3 +156,19 @@ async def test_users_are_isolated(live_server):
         await call(cb, "add_to_cart", {"dish_id": "D0001"})
         ok, err = await call(cb, "place_order", {"confirmation_id": p["confirmation_id"]})
         assert not ok and err["error_code"] == "CONFIRMATION_INVALID"
+
+
+async def test_token_in_the_url_works_for_clients_without_header_auth(live_server):
+    """ChatGPT connectors offer only OAuth or 'No authentication'; with the latter the token rides in the URL."""
+    tok = token(live_server, diet="veg", city="Pune")
+    async with Client(f"{live_server}/mcp?token={tok}") as c:
+        tools = await c.list_tools()
+        assert len(tools.tools) == 8
+        ok, out = await call(c, "view_cart")
+        assert ok and out["items"] == []
+
+
+async def test_bad_token_in_the_url_is_rejected(live_server):
+    r = httpx.post(f"{live_server}/mcp?token=tg_not_real", json={}, timeout=30,
+                   headers={"Accept": "application/json, text/event-stream"})
+    assert r.status_code == 401

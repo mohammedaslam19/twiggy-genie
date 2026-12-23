@@ -1,5 +1,6 @@
 """FastAPI application: REST API, MCP server at /mcp, Genie chat and the web UI, in one process."""
 import logging
+from urllib.parse import parse_qs
 import re
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -34,6 +35,18 @@ logging.getLogger("uvicorn.access").addFilter(RedactTokens())
 DEFAULT_WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 
 
+def _token_from_query(scope) -> dict:
+    """ChatGPT connectors support only OAuth or "No authentication". For the latter, /mcp also accepts
+    ?token=<the same per-user token>, turned into the usual Authorization header. A real header always wins,
+    and the access-log filter above redacts the query value."""
+    if scope["type"] != "http" or any(k == b"authorization" for k, _ in scope.get("headers", [])):
+        return scope
+    tok = parse_qs(scope.get("query_string", b"").decode("latin-1")).get("token", [""])[0]
+    if not tok:
+        return scope
+    return {**scope, "headers": [*scope.get("headers", []), (b"authorization", f"Bearer {tok}".encode("latin-1"))]}
+
+
 def root_app(mcp_app, web_dist: Path | None):
     """What sits at "/": the built web UI for browser GETs, the MCP app for everything else.
 
@@ -47,6 +60,8 @@ def root_app(mcp_app, web_dist: Path | None):
         to_mcp = (dist is None or scope["type"] != "http" or scope["method"] not in ("GET", "HEAD")
                   or path == "/mcp" or path.startswith(("/mcp/", "/.well-known/", "/api/")))
         if to_mcp:
+            if path == "/mcp" or path.startswith("/mcp/"):
+                scope = _token_from_query(scope)
             await mcp_app(scope, receive, send)
             return
         target = (dist / path.lstrip("/")).resolve()
