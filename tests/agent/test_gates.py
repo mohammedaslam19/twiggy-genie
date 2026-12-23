@@ -1,6 +1,6 @@
 import pytest
 
-from app.agent.gates import TurnState, check_place_order, clarify_hint, is_affirmative
+from app.agent.gates import TurnState, check_place_order, clarify_hint, is_affirmative, looks_hinglish
 
 
 @pytest.mark.parametrize("text", ["yes", "Yes please", "haan", "ok go ahead", "confirm", "haan kar do",
@@ -51,3 +51,26 @@ def test_clarify_hint():
     assert clarify_hint("order something spicy under 300 that arrives in 30 minutes", True, 0) is None
     assert clarify_hint("chicken biryani for two", True, 0) is None
     assert clarify_hint("a dessert under 150", True, 0) is None
+
+
+@pytest.mark.parametrize("text", ["kuch spicy chahiye 300 ke andar, veg", "Kuch halka sa khana hai, budget 250",
+                                  "mujhe biryani chahiye", "bhai jaldi kuch bhej do", "dosa mil jayega kya?"])
+def test_hinglish_detected(text):
+    assert looks_hinglish(text)
+
+
+@pytest.mark.parametrize("text", ["something spicy under 300", "haan", "yes", "order my usual", "paneer tikka please",
+                                  "I want chicken biryani for two", "make it two", "ok"])
+def test_english_and_single_words_are_not_hinglish(text):
+    assert not looks_hinglish(text)
+
+
+def test_vague_request_with_a_usual_offers_it_first():
+    hint = clarify_hint("hi, I'm hungry", cart_empty=True, history_len=0,
+                        usual="Mysore Masala Dosa from Chaat Hub 1")
+    assert "Mysore Masala Dosa from Chaat Hub 1" in hint and "usual" in hint.lower()
+
+
+def test_vague_request_without_a_usual_offers_options():
+    hint = clarify_hint("hi, I'm hungry", cart_empty=True, history_len=0)
+    assert "usual" not in hint.lower() and "time of day" in hint

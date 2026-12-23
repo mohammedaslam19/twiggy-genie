@@ -33,3 +33,12 @@ def test_remembered_preferences_appear(db, make_user):
     u = make_user()
     remember(db, u, "Likes it less spicy")
     assert "Likes it less spicy" in build_user_context(db, u, NOW)
+
+
+def test_usual_order_needs_two_orders_from_one_restaurant(db, make_user):
+    from app.services.memory import usual_order
+    u = make_user(diet="nonveg")
+    _order(db, u)
+    assert usual_order(db, u) is None
+    _order(db, u)
+    assert usual_order(db, u) == "Mysore Masala Dosa from Chaat Hub 1"

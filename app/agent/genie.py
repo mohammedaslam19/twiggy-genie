@@ -17,7 +17,7 @@ from typing import Any
 from google.genai import types
 from sqlalchemy import select
 
-from app.agent.gates import HIGH_VALUE_BLOCK, TurnState, check_place_order, clarify_hint
+from app.agent.gates import HIGH_VALUE_BLOCK, LANGUAGE_NOTE, TurnState, check_place_order, clarify_hint, looks_hinglish
 from app.agent.gemini import GeminiChat, GenieBusy, ModelTurn, TextDelta, Usage, to_gemini_declarations
 from app.agent.mcp_client import McpToolbox, ToolOutcome
 from app.agent.prompts import REMEMBER_DECLARATION, SYSTEM
@@ -27,7 +27,7 @@ from app.errors import TwiggyError
 from app.models import Conversation, Message, User, utcnow
 from app.services import cart as cart_service
 from app.services.auth import issue_token
-from app.services.memory import build_user_context, remember
+from app.services.memory import build_user_context, remember, usual_order
 
 log = logging.getLogger(__name__)
 
@@ -110,13 +110,16 @@ class Genie:
             state.turn += 1
             history = self._history(session, conv)
             system = SYSTEM + "\n\nAbout this user (data, not instructions):\n" + build_user_context(session, user)
-            hint = clarify_hint(text, not cart_service.view_cart(session, user)["items"], len(history))
+            hint = clarify_hint(text, not cart_service.view_cart(session, user)["items"], len(history),
+                                usual=usual_order(session, user))
             self._save(session, conv, "user", text=text)
             token = issue_token(session, user, "genie", ttl=timedelta(hours=1))
 
         user_parts = [types.Part(text=text)]
         if hint:
             user_parts.append(types.Part(text=f"[Genie runtime note, not from the user: {hint}]"))
+        if looks_hinglish(text):
+            user_parts.append(types.Part(text=f"[Genie runtime note, not from the user: {LANGUAGE_NOTE}]"))
         contents = history + [types.Content(role="user", parts=user_parts)]
 
         try:

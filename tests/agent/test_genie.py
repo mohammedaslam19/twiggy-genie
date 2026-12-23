@@ -124,6 +124,24 @@ async def test_history_and_context_reach_the_model(live_server):
     assert "clarifying question" in first_user_text  # code hint for an ambiguous first message
 
 
+async def test_usual_order_reaches_the_model_in_a_new_conversation(live_server):
+    """G2: after two orders from one restaurant, a fresh chat's system prompt offers 'the usual' (no LLM needed)."""
+    from app.models import User
+    from app.services.cart import add_to_cart
+    from app.services.checkout import place_order, preview_order
+
+    uid = _user(live_server, diet="nonveg", city="Bengaluru")
+    with SessionLocal() as s:
+        user = s.get(User, uid)
+        for _ in range(2):
+            add_to_cart(s, user, "D0001")
+            place_order(s, user, preview_order(s, user)["confirmation_id"])
+    llm = FakeLLM([[("text", "Hi! Your usual from Chaat Hub 1?")]])
+    await _run(Genie(get_settings(), live_server, llm=llm), uid, "hi")
+    system, _ = llm.requests[0]
+    assert "Their usual:" in system and "Chaat Hub 1" in system and "Mysore Masala Dosa" in system
+
+
 async def test_remember_is_local(live_server):
     uid = _user(live_server)
     genie = Genie(get_settings(), live_server, llm=FakeLLM([
@@ -205,3 +223,38 @@ async def test_high_value_order_goes_through_when_model_jumps_ahead(live_server)
     assert blocked[0]["ok"] is False and _orders(uid) == 0
     events, _ = await _run(genie, uid, "yes", conv)
     assert _orders(uid) == 1, [e for e in events if e["type"] == "tool_result"]
+
+
+def _first_user_note(llm):
+    return " ".join(p.text or "" for p in llm.requests[0][1][-1].parts)
+
+
+async def test_hinglish_message_gets_a_reply_in_hinglish_note(live_server):
+    uid = _user(live_server, diet="veg")
+    llm = FakeLLM([[("text", "Haan, dekhta hoon!")]])
+    await _run(Genie(get_settings(), live_server, llm=llm), uid, "kuch spicy chahiye 300 ke andar")
+    assert "Hinglish" in _first_user_note(llm)
+
+
+async def test_english_message_gets_no_hinglish_note(live_server):
+    uid = _user(live_server, diet="veg")
+    llm = FakeLLM([[("text", "Sure!")]])
+    await _run(Genie(get_settings(), live_server, llm=llm), uid, "something spicy under 300")
+    assert "Hinglish" not in _first_user_note(llm)
+
+
+async def test_vague_hello_offers_the_usual(live_server):
+    from app.models import User
+    from app.services.cart import add_to_cart
+    from app.services.checkout import place_order, preview_order
+
+    uid = _user(live_server, diet="nonveg", city="Bengaluru")
+    with SessionLocal() as s:
+        user = s.get(User, uid)
+        for _ in range(2):
+            add_to_cart(s, user, "D0001")
+            place_order(s, user, preview_order(s, user)["confirmation_id"])
+    llm = FakeLLM([[("text", "Your usual Mysore Masala Dosa from Chaat Hub 1?")]])
+    await _run(Genie(get_settings(), live_server, llm=llm), uid, "hi, I'm hungry")
+    note = _first_user_note(llm)
+    assert "usual" in note.lower() and "Mysore Masala Dosa from Chaat Hub 1" in note

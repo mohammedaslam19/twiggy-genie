@@ -36,6 +36,36 @@ def remember(session: Session, user: User, text: str) -> dict:
     return {"saved": bool(text), "text": text}
 
 
+def _recent_orders(session: Session, user: User) -> list[Order]:
+    return session.scalars(select(Order).where(Order.user_id == user.id, Order.cancelled_at.is_(None))
+                           .order_by(Order.placed_at.desc()).limit(20)).all()
+
+
+def _usual(orders: list[Order], names: dict[str, str]) -> tuple[str, str, str, int] | None:
+    """(dish_id, dish_name, restaurant_id, times) for the most-ordered dish at the restaurant ordered from 2+ times."""
+    if not orders:
+        return None
+    rid, count = Counter(o.restaurant_id for o in orders).most_common(1)[0]
+    if count < 2:
+        return None
+    dishes = Counter()
+    for o in orders:
+        if o.restaurant_id == rid:
+            for i in o.items:
+                dishes[(i["dish_id"], i["name"])] += i["qty"]
+    (dish_id, dish_name), _ = dishes.most_common(1)[0]
+    return dish_id, dish_name, rid, count
+
+
+def usual_order(session: Session, user: User) -> str | None:
+    """'Mysore Masala Dosa from Chaat Hub 1' when the user has a usual order, else None."""
+    orders = _recent_orders(session, user)
+    names = {r.id: r.name for r in session.scalars(
+        select(Restaurant).where(Restaurant.id.in_({o.restaurant_id for o in orders})))} if orders else {}
+    usual = _usual(orders, names)
+    return f"{usual[1]} from {names[usual[2]]}" if usual else None
+
+
 def build_user_context(session: Session, user: User, now: datetime | None = None) -> str:
     now = now or utcnow()
     lines = [
@@ -48,8 +78,7 @@ def build_user_context(session: Session, user: User, now: datetime | None = None
         lines.append(f"The user also listed {', '.join(user.unsupported_allergens)}, which Twiggy's dish data "
                      f"cannot check: warn them if relevant.")
 
-    orders = session.scalars(select(Order).where(Order.user_id == user.id, Order.cancelled_at.is_(None))
-                             .order_by(Order.placed_at.desc()).limit(20)).all()
+    orders = _recent_orders(session, user)
     if orders:
         names = {r.id: r.name for r in session.scalars(
             select(Restaurant).where(Restaurant.id.in_({o.restaurant_id for o in orders})))}
@@ -57,15 +86,9 @@ def build_user_context(session: Session, user: User, now: datetime | None = None
             f"{names[o.restaurant_id]} ({o.restaurant_id}): " + ", ".join(f"{i['qty']} x {i['name']}" for i in o.items)
             for o in orders[:3])
         lines.append(f"Recent orders: {recent}.")
-        by_restaurant = Counter(o.restaurant_id for o in orders)
-        rid, count = by_restaurant.most_common(1)[0]
-        if count >= 2:
-            dishes = Counter()
-            for o in orders:
-                if o.restaurant_id == rid:
-                    for i in o.items:
-                        dishes[(i["dish_id"], i["name"])] += i["qty"]
-            (dish_id, dish_name), _ = dishes.most_common(1)[0]
+        usual = _usual(orders, names)
+        if usual:
+            dish_id, dish_name, rid, count = usual
             lines.append(f"Their usual: {dish_name} ({dish_id}) from {names[rid]} ({rid}), ordered {count} times. "
                          f"If they are vague or ask for 'the usual', offer it.")
 

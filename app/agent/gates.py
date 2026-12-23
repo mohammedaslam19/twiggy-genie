@@ -64,13 +64,31 @@ HIGH_VALUE_BLOCK = ("Blocked by Genie: this total is above Rs 2,000. Tell the us
                     "to confirm that amount; only after they say yes may you set confirm_high_value=true.")
 
 
-def clarify_hint(user_text: str, cart_empty: bool, history_len: int) -> str | None:
+# Common Hinglish words that are not also English words; two or more in one message means it is Hinglish.
+_HINGLISH_WORDS = frozenset(
+    "kuch chahiye chahte chahta chahti andar mujhe muje hume humko khana khaana bhai yaar jaldi wala wali "
+    "dena dedo bhej bhejo karo kar do nahi nahin thoda thodi accha achha acha hai hain kya mein mai "
+    "jayega milega mil sakta sabse aaj abhi sasta mehenga halka teekha tikha bahut zyada kam lekin aur bhi "
+    "dijiye kijiye batao dikhao chalega".split())
+LANGUAGE_NOTE = "The user wrote in Hinglish: reply in Hinglish (Roman script), keeping dish and restaurant names as they are."
+
+
+def looks_hinglish(user_text: str) -> bool:
+    words = set(re.findall(r"[a-z]+", user_text.lower()))
+    return len(words & _HINGLISH_WORDS) >= 2
+
+
+def clarify_hint(user_text: str, cart_empty: bool, history_len: int, usual: str | None = None) -> str | None:
     """A nudge (not a rule) to ask exactly one clarifying question when the request is too vague to act on."""
     t = _normalise(user_text)
     if cart_empty and history_len == 0 and _BARE_REFERENCE_RE.match(t):
         return ("The user refers to something ('it', 'two', 'same') but the cart is empty and there is no earlier "
                 "conversation. Ask one short clarifying question about what they want.")
     if history_len == 0 and len(t.split()) <= 3 and not _FOOD_HINTS.search(t):
+        if usual:
+            return (f"This request is vague, and the user has a usual order: {usual}. Ask exactly one short "
+                    "question that offers their usual first (e.g. 'Your usual ... again?') plus 1-2 alternatives "
+                    "suited to the time of day.")
         return ("This request is vague (no dish, cuisine, meal or budget). Ask exactly one short clarifying "
                 "question, offering 2-3 concrete options suited to the time of day.")
     return None
