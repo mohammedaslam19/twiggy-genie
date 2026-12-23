@@ -132,3 +132,24 @@ def test_two_previews_placed_in_parallel_make_one_order(db, buyer):
                execution_options={"synchronize_session": False})
     assert _code(place_order, db, buyer, b["confirmation_id"], now=NOW) == "CART_CHANGED"
     assert _orders(db, buyer) == 0
+
+
+def test_profile_change_after_preview_blocks_the_order(db, make_user):
+    # The user turns vegetarian after previewing a chicken dish: the old preview must not place it.
+    u = make_user(diet="nonveg", budget=500)
+    add_to_cart(db, u, "D0002")  # Chettinad Chicken
+    cid = preview_order(db, u, now=NOW)["confirmation_id"]
+    u.diet = "veg"
+    db.commit()
+    assert _code(place_order, db, u, cid, now=NOW) == "DIET_VIOLATION"
+    assert _orders(db, u) == 0
+
+
+def test_new_allergen_after_preview_blocks_the_order(db, make_user):
+    u = make_user(diet="veg", budget=500)
+    add_to_cart(db, u, "D0003")  # Rava Upma: gluten, tree_nut
+    cid = preview_order(db, u, now=NOW)["confirmation_id"]
+    u.allergens = ["tree_nut"]
+    db.commit()
+    assert _code(place_order, db, u, cid, now=NOW) == "ALLERGEN_VIOLATION"
+    assert _orders(db, u) == 0

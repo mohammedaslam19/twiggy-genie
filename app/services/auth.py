@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -79,6 +79,9 @@ def authenticate(session: Session, email: str, password: str) -> User:
 
 def issue_token(session: Session, user: User, kind: str, ttl: timedelta = TOKEN_TTL) -> str:
     token = f"tg_{secrets.token_urlsafe(32)}"
+    # Genie issues a token every turn; drop this user's expired ones so the table doesn't grow forever.
+    session.execute(delete(ApiToken).where(ApiToken.user_id == user.id,
+                                           ApiToken.expires_at < datetime.now(timezone.utc)))
     session.add(ApiToken(user_id=user.id, token_sha256=_sha256(token), kind=kind,
                          expires_at=datetime.now(timezone.utc) + ttl))
     session.commit()

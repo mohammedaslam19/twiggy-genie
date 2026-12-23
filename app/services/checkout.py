@@ -30,6 +30,16 @@ def _address(user: User) -> dict:
             "lat": user.lat, "lng": user.lng}
 
 
+def _check_profile(session: Session, user: User, dish_ids) -> None:
+    """Every line must still fit the user's current diet and allergens (the profile can change at any time)."""
+    for dish_id in dish_ids:
+        dish = session.get(Dish, dish_id)
+        reason = dish_block_reason(dish, user.diet, set(user.allergens or []))
+        if reason:
+            raise TwiggyError("DIET_VIOLATION" if reason.startswith("diet:") else "ALLERGEN_VIOLATION",
+                              block_message(dish, reason), hint="Remove this dish (set_qty=true, qty=0).")
+
+
 def preview_order(session: Session, user: User, *, max_total: int | None = None,
                   now: datetime | None = None) -> dict:
     now = now or utcnow()
@@ -41,12 +51,7 @@ def preview_order(session: Session, user: User, *, max_total: int | None = None,
     if not restaurant_open(restaurant, now):
         raise TwiggyError("RESTAURANT_CLOSED", f"{restaurant.name} is closed and cannot take orders.")
     # Defence in depth: re-check every line, in case the profile changed after items were added.
-    for item in cart["items"]:
-        dish = session.get(Dish, item["dish_id"])
-        reason = dish_block_reason(dish, user.diet, set(user.allergens or []))
-        if reason:
-            raise TwiggyError("DIET_VIOLATION" if reason.startswith("diet:") else "ALLERGEN_VIOLATION",
-                              block_message(dish, reason), hint="Remove this dish (set_qty=true, qty=0).")
+    _check_profile(session, user, [i["dish_id"] for i in cart["items"]])
     total = cart["total"]
     if max_total is not None and total > max_total:
         raise TwiggyError("OVER_REQUESTED_LIMIT",
@@ -107,6 +112,8 @@ def place_order(session: Session, user: User, confirmation_id: str, *, confirm_h
                                "call place_order with the same confirmation_id and confirm_high_value=true.")
 
     items = conf.cart_snapshot["items"]
+    # ...and once more here, in case the profile changed between the preview and the yes.
+    _check_profile(session, user, [i["dish_id"] for i in items])
     order = Order(user_id=user.id, restaurant_id=restaurant.id,
                   items=[{k: i[k] for k in ("dish_id", "name", "price", "qty")} for i in items],
                   total=conf.total, address_snapshot=conf.address_snapshot,

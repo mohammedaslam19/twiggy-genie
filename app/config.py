@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     high_value_threshold: int = 2000     # totals above this need an explicit second confirmation
     max_qty_per_line: int = 20
     chat_rate_limit_per_min: int = 10
+    eval_token_rate_limit_per_min: int = 60
 
     @field_validator("database_url")
     @classmethod

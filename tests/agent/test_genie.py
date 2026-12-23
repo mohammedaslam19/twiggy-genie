@@ -181,6 +181,21 @@ async def test_quota_exhausted_tells_user_genie_is_busy(live_server):
     assert events[-1]["type"] == "done"
 
 
+class SilentLLM:
+    """The model stream ended without a reply (seen when the API cuts a response off)."""
+    async def stream(self, system, contents, declarations):
+        return
+        yield  # pragma: no cover
+
+
+async def test_empty_model_stream_tells_user_genie_is_busy(live_server):
+    uid = _user(live_server)
+    events, _ = await _run(Genie(get_settings(), live_server, llm=SilentLLM()), uid, "hi")
+    errors = [e["message"] for e in events if e["type"] == "error"]
+    assert errors and "busy" in errors[0].lower()
+    assert events[-1]["type"] == "done"
+
+
 async def test_tool_budget_exhausted_answers_from_results_instead_of_giving_up(live_server):
     """Eval intent 20: the model kept searching. At the limit Genie must answer (tools off), not say 'got stuck'."""
     from app.agent.genie import MAX_TOOL_STEPS

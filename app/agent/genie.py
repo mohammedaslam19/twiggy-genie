@@ -137,6 +137,8 @@ class Genie:
                             usage["output_tokens"] += ev.output_tokens
                             usage["model"] = ev.model
                             usage["llm_calls"] += 1
+                    if turn is None:  # the stream ended without a reply: treat like an overloaded API
+                        raise GenieBusy("empty model response")
                     if turn.function_calls and step == MAX_TOOL_STEPS:
                         # Out of tool budget: drop this request (it is never saved, so history stays valid)
                         # and make the model answer from what it already found, with tools switched off.
@@ -152,6 +154,8 @@ class Genie:
                                 usage["output_tokens"] += ev.output_tokens
                                 usage["model"] = ev.model
                                 usage["llm_calls"] += 1
+                        if turn is None:
+                            raise GenieBusy("empty model response")
                         with SessionLocal() as session:
                             self._save(session, session.get(Conversation, conv.id), "model", content=turn.content)
                         break

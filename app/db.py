@@ -15,7 +15,8 @@ def _make_engine(url: str):
     if url.startswith("sqlite"):
         return create_engine(url, connect_args={"check_same_thread": False})
     # pool_pre_ping: Neon closes idle connections; reconnect transparently.
-    return create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5)
+    # 10 + 30 overflow matches FastAPI's 40 worker threads, so requests don't queue for a connection.
+    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=30)
 
 
 engine = _make_engine(get_settings().database_url)

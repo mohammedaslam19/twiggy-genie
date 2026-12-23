@@ -119,3 +119,34 @@ def test_mcp_token(client):
     m = client.post("/api/profile/mcp-token", headers=_auth(t)).json()["token"]
     assert m != t
     assert client.get("/api/profile", headers=_auth(m)).json()["city"] == "Pune"
+
+
+def test_eval_token_is_rate_limited_per_client(client):
+    from app.api import eval_token
+    from app.config import get_settings
+
+    eval_token._recent.clear()
+    limit = get_settings().eval_token_rate_limit_per_min
+    body = {"diet": "veg", "allergens": [], "city": "Pune"}
+    codes = [client.post("/api/eval/token", json=body).status_code for _ in range(limit + 1)]
+    eval_token._recent.clear()
+    assert codes[:limit] == [200] * limit
+    assert codes[-1] == 429
+
+
+def test_issuing_a_token_removes_the_users_expired_tokens(client):
+    from datetime import timedelta
+
+    from sqlalchemy import func, select
+
+    from app.db import SessionLocal
+    from app.models import ApiToken
+    from app.services.auth import create_user, issue_token
+
+    with SessionLocal() as s:
+        u = create_user(s, diet="veg", allergens=[], city="Pune", budget=500, is_eval=True)
+        for _ in range(3):
+            issue_token(s, u, "genie", ttl=timedelta(seconds=-1))  # already expired
+        issue_token(s, u, "genie")
+        left = s.scalar(select(func.count()).select_from(ApiToken).where(ApiToken.user_id == u.id))
+    assert left == 1
