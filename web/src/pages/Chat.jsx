@@ -242,7 +242,7 @@ export default function Chat({ user, orders, onOrdersChanged, onCart, onSeeOrder
             : <div className="muted" style={{ marginTop: 4 }}>No orders yet this month</div>}
         </section>
         <CartPanel cart={cart} />
-        {trackedId && <OrderTracker orderId={trackedId} key={trackedId} onFinal={loadOrders} />}
+        {trackedId && <OrderTracker orderId={trackedId} key={trackedId} onFinal={() => { setOrderId(trackedId); loadOrders() }} />}
         <OrderHistory orders={orders} activeId={trackedId} onSelect={setOrderId} limit={3} onSeeAll={onSeeOrders} title="Recent orders" />
       </aside>
     </div>

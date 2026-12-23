@@ -30,7 +30,7 @@ export default function MessageList({ messages, cart, footer }) {
         )
       })}
       {footer}
-      <div ref={end} />
+      <div ref={end} className="end-marker" />
     </div>
   )
 }

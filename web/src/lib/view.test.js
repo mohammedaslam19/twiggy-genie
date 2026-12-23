@@ -57,3 +57,15 @@ test('addressText: text, line1, or empty', () => {
   assert.equal(addressText({ line1: '12 MG Road' }), '12 MG Road')
   assert.equal(addressText(null), '')
 })
+
+test('awaitingYes: false for a preview restored from history (no data)', () => {
+  assert.equal(awaitingYes([user(), asst([{ name: 'preview_order', ok: true }])]), false)
+})
+
+test('awaitingYes: false once the confirmation has expired', () => {
+  const now = new Date('2026-12-23T12:00:00Z')
+  const stale = { name: 'preview_order', ok: true, data: { total: 272, expires_at: '2026-12-23T11:50:00Z' } }
+  const fresh = { name: 'preview_order', ok: true, data: { total: 272, expires_at: '2026-12-23T12:04:00Z' } }
+  assert.equal(awaitingYes([user(), asst([stale])], now), false)
+  assert.equal(awaitingYes([user(), asst([fresh])], now), true)
+})

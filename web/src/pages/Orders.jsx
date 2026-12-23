@@ -11,6 +11,16 @@ export default function Orders({ orders, onChanged }) {
   const [selected, setSelected] = useState(active?.order_id || orders[0]?.order_id || null)
   const month = monthStats(orders)
 
+  if (orders.length === 0) {
+    return (
+      <div className="page-pad">
+        <section className="card"><div className="empty-box"><div className="big">🧾</div>
+          No orders yet. Ask Genie for something tasty and your orders will show up here, with live tracking.
+        </div></section>
+      </div>
+    )
+  }
+
   return (
     <div className="page-pad">
       <p className="page-intro">Every order you placed through Genie or an MCP client. Click one to follow it live.</p>

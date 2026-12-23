@@ -19,13 +19,16 @@ export function previewFrom(tools) {
   return null
 }
 
-// Show the "Yes, place it" quick reply only right after a preview the user has not answered yet.
-export function awaitingYes(messages) {
+// Show the "Yes, place it" quick reply only right after a live preview the user has not answered yet:
+// not for a preview restored from history (no data) and not once its confirmation has expired.
+export function awaitingYes(messages, now = new Date()) {
   const last = messages?.[messages.length - 1]
   if (!last || last.role !== 'assistant' || last.streaming) return false
   const tools = last.tools || []
   const p = tools.findLastIndex((t) => t.name === 'preview_order' && t.ok === true)
-  if (p === -1) return false
+  if (p === -1 || !tools[p].data) return false
+  const exp = tools[p].data.expires_at
+  if (exp && new Date(exp) <= now) return false
   return !tools.slice(p + 1).some((t) => t.name === 'place_order' && t.ok === true)
 }
 

@@ -133,6 +133,7 @@ fieldset.chips legend { width: 100%; }
 .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
 .section-label { font-size: 0.78em; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 8px; }
 
+.end-marker { scroll-margin-bottom: 96px; }
 .messages { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .msg { display: flex; flex-direction: column; gap: 8px; }
 .msg.user { align-items: flex-end; }
