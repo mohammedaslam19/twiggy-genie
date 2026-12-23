@@ -13,3 +13,4 @@ evals/results/*.cache.json
 # private working notes (kept local, never pushed)
 FAILURES_AND_FIXES.md
 PROJECT_CONTEXT.md
+evals/results/old/
