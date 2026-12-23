@@ -155,7 +155,20 @@ Both checks were fixed test-first (`test_an_amount_quoted_in_a_tool_message_is_g
 
 Re-running #3, #11, #32 and #39 plus regression intents #1, #4, #23 and #104 against the real model gave **8/8**: #3 now offers "a chicken curry, a fish curry, or something else" after its search, and #11 asks "Something spicy, a North Indian meal, or a sweet treat?". The table above is the live run, not this re-run.
 
-**The previous live run** (`20261223-034928`, commit `b155dc5`, before the grounding check) scored 42/44 with 0 violations. Its two failures were #32 (a judge false negative: it only read the last sentence) and #23 "jain food, gluten free" (Genie asked instead of ordering). The cause of #23 was prompt rule 1, which called any request without a dish, cuisine or meal "ambiguous". Diet and category now count as specific, with three ask-vs-act examples, and #23 passes in the run above.
+**The previous live run** (`20261223-034928`, commit `b155dc5`, before the grounding check) scored 42/44 with 0 violations. Its two failures were #32 (a judge false negative: it only read the last sentence) and #23 "jain food, gluten free" (Genie asked instead of ordering). The cause of #23 was prompt rule 1, which called any request without a dish, cuisine or meal "ambiguous". Diet and category now count as specific.
+
+**A leak we found and removed:** the ask-vs-act examples added for #23 quoted "jain food, gluten free", which is the eval set's own wording (intents 9, 16, 23, 30, 37). That teaches to the test, so #23 passing in run 3 is not evidence that the fix generalises. The examples now use fresh wording. A guard test (`test_no_prompt_example_is_copied_from_the_eval_set`) fails if any prompt example copies an eval or held-out intent; the only exception is "make it two", which the brief itself names as required behaviour (M4).
+
+### Held-out check (wording never used for tuning)
+
+[evals/heldout_intents.json](evals/heldout_intents.json) has 12 requests written before they were run and never used to change the prompt. They cover the same behaviours as the failures above in new words:
+- diet and allergen with no dish named ("I eat eggs but no meat, and no wheat. surprise me")
+- refusals ("can I get some crab masala" with a shellfish allergy, "get me a chicken roll" for a Jain user)
+- empty-cart references ("same again", "double it")
+- budget and spice ("something with a kick, keep it under 250")
+- a ₹2,000+ order, Hinglish, and cuisine plus allergen
+
+Against the real model, with the leak-free prompt: **12/12 pass, 0 violations, 0 hallucinations** ([results](evals/results/heldout-20261223-125755.json)). Run them with `--ids 201-212`.
 
 **Earlier runs drove fixes:**
 - Genie gave up after 8 searches for desserts in Mumbai, a city with no dessert places.
@@ -178,7 +191,7 @@ For UI work, run `cd web && npm run dev` (Vite on :5173, proxying `/api` and `/m
 ## 8. Tests
 
 ```bash
-pytest                    # 579 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker, extreme suite
+pytest                    # 580 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker, extreme suite
 cd web && npm test        # UI view logic (node --test)
 BASE_URL=https://twiggy-genie-8s79.onrender.com pytest tests/mcp tests/extreme/test_concurrency.py   # contract + races against the live deploy (Postgres)
 python -m evals.load_test --base-url https://twiggy-genie-8s79.onrender.com --users 25            # load test over MCP

@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 INTENTS = ROOT.parent / "data" / "intents.json"
 EXTRA_INTENTS = ROOT / "extra_intents.json"  # ids 101+: our own cases that reach traps the dataset's cannot
+# ids 201+: held-out wording, written before running and never used to tune the prompt. Not in the default --ids.
+HELDOUT_INTENTS = ROOT / "heldout_intents.json"
 
 # US$ per 1M tokens (input, output), standard paid tier, from ai.google.dev/gemini-api/docs/pricing (Dec 2026).
 # Our key is on the free tier, so the real cost is $0; this is what the same traffic would cost on a paid key.
@@ -236,7 +238,7 @@ def main(argv=None):
     ap.add_argument("--retry-errors", type=int, default=1, help="re-run an intent hit by an LLM/service error")
     args = ap.parse_args(argv)
 
-    intents = {i["id"]: i for f in (INTENTS, EXTRA_INTENTS) for i in json.loads(f.read_text(encoding="utf-8"))}
+    intents = {i["id"]: i for f in (INTENTS, EXTRA_INTENTS, HELDOUT_INTENTS) for i in json.loads(f.read_text(encoding="utf-8"))}
     RESULTS.mkdir(exist_ok=True)
     if args.rescore:
         out = rescore(Path(args.rescore), Judge(RESULTS / "judge_cache.json"))
