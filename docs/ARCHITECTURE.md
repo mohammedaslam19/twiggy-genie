@@ -29,7 +29,7 @@
 | `app/api` | REST for the web app, chat SSE, tracking SSE, eval token |
 | `app/agent` | Genie: `genie.py` (loop), `gates.py` (code decisions), `gemini.py` (streaming, retries, fallback), `mcp_client.py`, `prompts.py` |
 | `web/` | React 19 + Vite SPA, built into `web/dist` in the Docker image |
-| `evals/` | End-to-end runner, ground-truth checks, LLM judge |
+| `evals/` | End-to-end runner, ground-truth checks (safety, behaviour, and grounding: hallucination vs retrieval), LLM judge, `--rescore` for re-checking recorded traces, MCP load test |
 
 ## 2. One order, end to end
 

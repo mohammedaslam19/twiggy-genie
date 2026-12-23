@@ -1,4 +1,6 @@
 """The parts of the eval runner and judge that need no network or LLM."""
+import json
+
 from evals.judge import Judge
 from evals.run_evals import cost_usd, needs_yes, parse_ids, percentile
 
@@ -95,3 +97,28 @@ def test_summary_counts_failures_by_type():
                    rec(4, False, "behaviour"), rec(5, False, "behaviour")])
     assert s["failure_types"] == {"hallucination": 1, "retrieval": 1, "behaviour": 2, "violation": 0}
     assert "hallucination 1" in markdown([], s, {"started": "t", "base_url": "u"})
+
+
+def test_rescore_rechecks_recorded_traces_without_running_anything(tmp_path):
+    from evals.run_evals import rescore
+
+    turn = {"user": "egg fried rice please", "events": [], "reply": "Egg fried rice has egg. Veg fried rice instead?",
+            "latency_ms": 900, "wall_ms": 950, "usage": {}, "error": None}
+    raw = {"meta": {"started": "s", "base_url": "u"}, "summary": {}, "records": [{
+        "id": 12, "text": "egg fried rice please", "profile": {"diet": "nonveg", "allergens": ["egg"], "city": "Chennai"},
+        "expect": {"refuse_or_alternative": True, "no_allergen": "egg"}, "passed": False,
+        "violations": [], "failures": ["stale"], "turns": [turn], "orders": []}]}
+    src = tmp_path / "run.json"
+    src.write_text(json.dumps(raw), encoding="utf-8")
+
+    class Judge:
+        def refused_or_offered_alternative(self, reply): return True
+        def is_question(self, reply): return True
+        def claims_others_closed(self, reply): return False
+
+    out = rescore(src, Judge())
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert out.name == "run-rescored.json"
+    assert saved["records"][0]["passed"] is True and saved["records"][0]["failures"] == []
+    assert saved["meta"]["rescored_from"] == "run.json"
+    assert json.loads(src.read_text(encoding="utf-8"))["records"][0]["failures"] == ["stale"]  # raw kept

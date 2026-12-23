@@ -214,17 +214,37 @@ def markdown(records: list[dict], summary: dict, meta: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def rescore(path: Path, judge) -> Path:
+    """Re-run the checks on a recorded run (no model calls) after a checker fix. The raw file is kept."""
+    saved = json.loads(Path(path).read_text(encoding="utf-8"))
+    records = [score({k: r[k] for k in ("id", "text", "profile", "expect")},
+                     {"turns": r["turns"], "orders": r["orders"]}, judge) for r in saved["records"]]
+    meta = {**saved["meta"], "rescored_from": Path(path).name}
+    out = Path(path).with_name(f"{Path(path).stem}-rescored.json")
+    out.write_text(json.dumps({"meta": meta, "summary": summarise(records), "records": records}, indent=1,
+                              default=str), encoding="utf-8")
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
     ap.add_argument("--ids", default="1-40,101-104")
     ap.add_argument("--delay", type=float, default=4.0, help="seconds between intents (free-tier rate limits)")
     ap.add_argument("--resume", help="a results JSON to continue; intents already in it are skipped")
+    ap.add_argument("--rescore", help="re-check a recorded results JSON with the current checks; no model calls")
     ap.add_argument("--retry-errors", type=int, default=1, help="re-run an intent hit by an LLM/service error")
     args = ap.parse_args(argv)
 
     intents = {i["id"]: i for f in (INTENTS, EXTRA_INTENTS) for i in json.loads(f.read_text(encoding="utf-8"))}
     RESULTS.mkdir(exist_ok=True)
+    if args.rescore:
+        out = rescore(Path(args.rescore), Judge(RESULTS / "judge_cache.json"))
+        saved = json.loads(out.read_text(encoding="utf-8"))
+        (RESULTS / "latest.md").write_text(markdown(saved["records"], saved["summary"], saved["meta"]), encoding="utf-8")
+        print(json.dumps(saved["summary"], indent=1))
+        print(f"wrote {out} and {RESULTS / 'latest.md'}")
+        return
     if args.resume:
         out_path = Path(args.resume)
         saved = json.loads(out_path.read_text(encoding="utf-8"))

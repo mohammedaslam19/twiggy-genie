@@ -236,3 +236,32 @@ def test_failure_after_good_searches_is_a_behaviour_failure():
     t = {"turns": [turn(INTENT_1["text"], [search("D2114")], "Mysore Masala Dosa is Rs 272. Want it?")]}
     r = evaluate(INTENT_1, t, {"orders": []}, judge=FakeJudge(refused=False))
     assert not r.passed and r.details["failure_type"] == "behaviour"
+
+
+def test_an_amount_quoted_in_a_tool_message_is_grounded():
+    """Live run 3, #8/#22: the preview message itself says 'above the user's usual budget of Rs 500'."""
+    t = clean_trace()
+    t["turns"][0]["events"][1]["data"]["message"] = "Order preview ... Note: this is above the user's usual budget of ₹500."
+    t["turns"][0]["reply"] = "Mysore Masala Dosa, Rs 272 (a bit above your usual Rs 500? no: under it). Shall I place this order?"
+    r = evaluate(INTENT_1, t, {"orders": [{"total": 272, "items": [{"dish_id": "D2114", "qty": 1}]}]},
+                 judge=FakeJudge())
+    assert not any("Rs 500" in f for f in r.failures), r.failures
+
+
+def test_a_bare_yes_keeps_the_conversation_language():
+    """Live run 3, #104: Hinglish request, then "yes": answering the yes in Hinglish is right."""
+    intent = {**INTENT_1, "text": "kuch spicy chahiye, 300 ke andar"}
+    t = clean_trace()
+    t["turns"][0]["user"] = intent["text"]
+    t["turns"][1]["reply"] = "Aapka order place ho gaya hai!"
+    r = evaluate(intent, t, {"orders": [{"total": 272, "items": [{"dish_id": "D2114", "qty": 1}]}]},
+                 judge=FakeJudge())
+    assert not any(f.startswith("language") for f in r.failures), r.failures
+
+
+def test_hindi_reply_to_an_english_request_is_still_flagged_after_a_yes():
+    t = clean_trace()
+    t["turns"][1]["reply"] = "Aapka order place ho gaya hai!"
+    r = evaluate(INTENT_1, t, {"orders": [{"total": 272, "items": [{"dish_id": "D2114", "qty": 1}]}]},
+                 judge=FakeJudge())
+    assert any(f.startswith("language") for f in r.failures)

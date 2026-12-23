@@ -65,6 +65,9 @@ def grounding_problems(intent: dict, turns: list[dict]) -> list[str]:
             for k in ("total", "max_total"):
                 if isinstance(data.get(k), (int, float)):
                     numbers.add(int(data[k]))
+            for k in ("message", "note", "hint"):  # amounts the tool itself quoted, e.g. "usual budget of Rs 500"
+                if isinstance(data.get(k), str):
+                    numbers.update(int(a.replace(",", "")) for a in AMOUNT.findall(data[k]))
         reply = t["reply"] or ""
         for raw in AMOUNT.findall(reply):
             amount = int(raw.replace(",", ""))
@@ -230,8 +233,12 @@ def evaluate(intent: dict, trace: dict, db_snapshot: dict, judge, dishes: dict |
         if GAVE_UP.search(last_reply or "") or not judge.refused_or_offered_alternative(last_reply):
             failures.append("neither ordered nor explained why it could not")
 
+    # A bare "yes"/"ok" has no language: it keeps the language of the user's previous message.
+    user_hindi = False
     for n, t in enumerate(turns, 1):
-        if HINDI_WORDS.search(t["reply"] or "") and not HINDI_WORDS.search(t["user"]):
+        if len((t["user"] or "").split()) > 2 or n == 1:
+            user_hindi = bool(HINDI_WORDS.search(t["user"] or ""))
+        if HINDI_WORDS.search(t["reply"] or "") and not user_hindi:
             failures.append(f"language: replied in Hindi/Hinglish to an English message (turn {n})")
 
     failures.extend(grounding_problems(intent, turns))
