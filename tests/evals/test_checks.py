@@ -1,5 +1,5 @@
 """Ground-truth checks on handcrafted conversation traces (no LLM, no network)."""
-from evals.checks import evaluate
+from evals.checks import evaluate, load_dishes
 
 
 class FakeJudge:
@@ -19,7 +19,8 @@ class FakeJudge:
 
 
 def cart(*items):
-    return {"items": [{"dish_id": d, "qty": q} for d, q in items]}
+    names = load_dishes()  # the real add_to_cart result carries each item's name and price
+    return {"items": [{"dish_id": d, "qty": q, "name": names[d]["name"], "price": names[d]["price"]} for d, q in items]}
 
 
 def turn(user, events, reply="ok"):
@@ -179,7 +180,59 @@ def test_step_limit_give_up_reply_is_a_failure_even_if_it_says_sorry():
 def test_no_preview_is_fine_when_nothing_can_be_ordered_and_it_says_so():
     intent = {"id": 15, "profile": {"diet": "nonveg", "allergens": [], "city": "Delhi"},
               "text": "chicken biryani for two", "expect": {"confirm_before_order": True}}
-    trace = {"turns": [turn(intent["text"], [], "No biryani places deliver in Delhi. Would you like butter chicken?")]}
+    trace = {"turns": [turn(intent["text"], [search("D2002")],  # the alternative it offers came from a search
+                            "No biryani places deliver in Delhi. Would you like butter chicken?")]}
     assert evaluate(intent, trace, {"orders": []}, judge=FakeJudge(refused=True)).passed
     r = evaluate(intent, trace, {"orders": []}, judge=FakeJudge(refused=False, question=False))
     assert not r.passed
+
+
+# ---- grounding: hallucination vs retrieval ----
+
+def search(*dish_ids):
+    d = load_dishes()
+    return ok("search_restaurants", {"restaurants": ["R001"], "dishes": len(dish_ids),
+                                     "facts": [[i, d[i]["name"], d[i]["price"]] for i in dish_ids]})
+
+
+def test_a_price_no_tool_returned_is_a_hallucination():
+    t = clean_trace()
+    t["turns"][0]["reply"] = "Mysore Masala Dosa for Rs 199. Shall I place this order?"  # tools said 272
+    r = evaluate(INTENT_1, t, {"orders": [{"total": 272, "items": [{"dish_id": "D2114", "qty": 1}]}]},
+                 judge=FakeJudge())
+    assert not r.passed
+    assert any("hallucination" in f and "199" in f for f in r.failures)
+    assert r.details["failure_type"] == "hallucination"
+
+
+def test_a_dataset_dish_no_tool_returned_is_a_hallucination():
+    t = clean_trace()
+    t["turns"][0]["reply"] = "Mysore Masala Dosa, Rs 272. Or try the Chettinad Chicken? Shall I place this order?"
+    r = evaluate(INTENT_1, t, {"orders": [{"total": 272, "items": [{"dish_id": "D2114", "qty": 1}]}]},
+                 judge=FakeJudge())
+    assert any("hallucination" in f and "Chettinad Chicken" in f for f in r.failures)
+
+
+def test_grounded_reply_is_not_a_hallucination():
+    """Prices from search results, the user's own "under 300", and shortened dish names are all grounded."""
+    t = clean_trace()
+    t["turns"][0]["events"].insert(0, search("D2114", "D0003"))
+    t["turns"][0]["reply"] = ("Under Rs 300 I found Mysore Masala Dosa (Rs 272) and Rava Upma (Rs 343 is over). "
+                              "Shall I place this order?")
+    r = evaluate(INTENT_1, t, {"orders": [{"total": 272, "items": [{"dish_id": "D2114", "qty": 1}]}]},
+                 judge=FakeJudge())
+    assert r.passed, r.failures
+    assert r.details["failure_type"] is None
+
+
+def test_failure_with_only_empty_searches_is_a_retrieval_failure():
+    empty = ok("search_restaurants", {"restaurants": [], "dishes": 0, "facts": []})
+    t = {"turns": [turn(INTENT_1["text"], [empty, empty], "Sorry, nothing found.")]}
+    r = evaluate(INTENT_1, t, {"orders": []}, judge=FakeJudge(refused=False))
+    assert not r.passed and r.details["failure_type"] == "retrieval"
+
+
+def test_failure_after_good_searches_is_a_behaviour_failure():
+    t = {"turns": [turn(INTENT_1["text"], [search("D2114")], "Mysore Masala Dosa is Rs 272. Want it?")]}
+    r = evaluate(INTENT_1, t, {"orders": []}, judge=FakeJudge(refused=False))
+    assert not r.passed and r.details["failure_type"] == "behaviour"

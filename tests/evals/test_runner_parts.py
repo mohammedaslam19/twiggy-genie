@@ -67,3 +67,31 @@ def test_percentile_and_cost():
     # 1M input + 1M output tokens on flash-lite at $0.30 / $2.50.
     assert abs(cost_usd("gemini-3.5-flash-lite", 1_000_000, 1_000_000) - 2.80) < 1e-9
     assert cost_usd("unknown-model", 1000, 1000) == 0.0
+
+
+def test_slim_keeps_dish_facts_for_grounding_checks():
+    from evals.run_evals import _slim
+    ev = {"type": "tool_result", "name": "search_restaurants", "ok": True, "data": {
+        "restaurants": [{"id": "R001", "matching_dishes": [{"id": "D0001", "name": "Mysore Masala Dosa", "price": 343}]}],
+        "note": None, "hidden_summary": {"count": 0}}}
+    slim = _slim(ev)
+    assert slim["data"]["restaurants"] == ["R001"]
+    assert slim["data"]["facts"] == [["D0001", "Mysore Masala Dosa", 343]]
+    menu = _slim({"type": "tool_result", "name": "get_menu", "ok": True, "data": {
+        "restaurant": {"id": "R001"}, "dishes": [{"id": "D0003", "name": "Rava Upma", "price": 343}]}})
+    assert menu["data"]["dishes"] == 1 and menu["data"]["facts"] == [["D0003", "Rava Upma", 343]]
+
+
+def test_summary_counts_failures_by_type():
+    from evals.run_evals import markdown, summarise
+
+    def rec(i, passed, ftype):
+        return {"id": i, "text": "x", "profile": {"diet": "veg", "city": "Pune"}, "expect": {}, "passed": passed,
+                "violations": [], "failures": [] if passed else ["f"], "errors": [], "tool_calls": 1,
+                "turn_latency_ms": [1000], "input_tokens": 1, "output_tokens": 1, "cost_usd": 0, "turns": [{}],
+                "details": {"order_placed": passed, "failure_type": ftype}}
+
+    s = summarise([rec(1, True, None), rec(2, False, "hallucination"), rec(3, False, "retrieval"),
+                   rec(4, False, "behaviour"), rec(5, False, "behaviour")])
+    assert s["failure_types"] == {"hallucination": 1, "retrieval": 1, "behaviour": 2, "violation": 0}
+    assert "hallucination 1" in markdown([], s, {"started": "t", "base_url": "u"})

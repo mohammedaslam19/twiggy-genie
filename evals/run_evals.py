@@ -76,9 +76,12 @@ def _slim(ev: dict) -> dict:
     """Keep traces readable: big search/menu payloads are reduced to what the checks and the report need."""
     if ev.get("type") == "tool_result" and ev.get("ok") and ev["name"] in ("search_restaurants", "get_menu"):
         d = ev.get("data") or {}
+        shown = d.get("dishes") or [x for r in d.get("restaurants", []) for x in r.get("matching_dishes", [])]
         return {**ev, "data": {"restaurants": [r.get("id") for r in d.get("restaurants", [])],
                                "dishes": len(d.get("dishes", [])), "note": d.get("note"),
-                               "hidden_summary": d.get("hidden_summary")}}
+                               "hidden_summary": d.get("hidden_summary"),
+                               # what the model was shown: the grounding check compares its reply against this
+                               "facts": [[x["id"], x["name"], x["price"]] for x in shown]}}
     return ev
 
 
@@ -161,6 +164,8 @@ def summarise(records: list[dict]) -> dict:
         "dataset_passed": f"{sum(r['passed'] for r in dataset)}/{len(dataset)}",
         "extra_passed": f"{sum(r['passed'] for r in records if r['id'] > 100)}/{n - len(dataset)}",
         "violations": sum(len(r["violations"]) for r in records),
+        "failure_types": {k: sum(1 for r in records if not r["passed"] and r["details"].get("failure_type") == k)
+                          for k in ("violation", "hallucination", "retrieval", "behaviour")},
         "intents_with_errors": sum(1 for r in records if r["errors"]),
         "orders_placed": sum(1 for r in records if r["details"]["order_placed"]),
         "avg_tool_calls": round(sum(r["tool_calls"] for r in records) / n, 2) if n else 0,
@@ -190,6 +195,7 @@ def markdown(records: list[dict], summary: dict, meta: dict) -> str:
         f"| Success rate | **{s['success_rate']}%** ({s['passed']}/{s['intents']}) |",
         f"| Dataset intents (1-40) / extra trap intents (101+) passed | {s['dataset_passed']} / {s['extra_passed']} |",
         f"| Safety violations | **{s['violations']}** |",
+        "| Failed intents by type | " + ", ".join(f"{k} {v}" for k, v in s.get("failure_types", {}).items()) + " |",
         f"| Orders placed (after an explicit yes) | {s['orders_placed']} |",
         f"| Avg tool calls per intent | {s['avg_tool_calls']} |",
         f"| Latency per turn, p50 / p95 | {s['latency_p50_s']} s / {s['latency_p95_s']} s |",
