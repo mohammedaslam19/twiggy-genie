@@ -8,7 +8,7 @@ import MessageList from '../components/MessageList.jsx'
 import OrderHistory from '../components/OrderHistory.jsx'
 import OrderTracker from '../components/OrderTracker.jsx'
 import VoiceButton, { speak } from '../components/VoiceButton.jsx'
-import { awaitingYes, monthStats } from '../lib/view.js'
+import { awaitingYes, monthStats, withStatus } from '../lib/view.js'
 
 const SUGGESTIONS = [
   'Something spicy under ₹300 that arrives in 30 minutes',
@@ -242,7 +242,8 @@ export default function Chat({ user, orders, onOrdersChanged, onCart, onSeeOrder
             : <div className="muted" style={{ marginTop: 4 }}>No orders yet this month</div>}
         </section>
         <CartPanel cart={cart} />
-        {trackedId && <OrderTracker orderId={trackedId} key={trackedId} onFinal={() => { setOrderId(trackedId); loadOrders() }} />}
+        {trackedId && <OrderTracker orderId={trackedId} key={trackedId} onFinal={() => { setOrderId(trackedId); loadOrders() }}
+          onStatus={(s) => setMessages((ms) => withStatus(ms, s))} />}
         <OrderHistory orders={orders} activeId={trackedId} onSelect={setOrderId} limit={3} onSeeAll={onSeeOrders} title="Recent orders" />
       </aside>
     </div>

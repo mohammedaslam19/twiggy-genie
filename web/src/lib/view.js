@@ -22,7 +22,7 @@ export function previewFrom(tools) {
 // Show the "Yes, place it" quick reply only right after a live preview the user has not answered yet:
 // not for a preview restored from history (no data) and not once its confirmation has expired.
 export function awaitingYes(messages, now = new Date()) {
-  const last = messages?.[messages.length - 1]
+  const last = messages?.filter((m) => m.role !== 'status').at(-1)  // live tracking notes don't answer a preview
   if (!last || last.role !== 'assistant' || last.streaming) return false
   const tools = last.tools || []
   const p = tools.findLastIndex((t) => t.name === 'preview_order' && t.ok === true)
@@ -63,4 +63,31 @@ export function dishEmoji(name) {
 
 export const STATUS_LABEL = {
   PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Preparing', OUT_FOR_DELIVERY: 'On the way', DELIVERED: 'Delivered', CANCELLED: 'Cancelled',
+}
+
+// ---- G3: live order status, pushed over SSE, also shown as a note in the chat ----
+const FINAL = new Set(['DELIVERED', 'CANCELLED'])
+
+export function trackingText(s) {
+  const from = s.restaurant?.name ? ` from ${s.restaurant.name}` : ''
+  const eta = s.eta_remaining_minutes ? `, about ${s.eta_remaining_minutes} min to go` : ''
+  return {
+    PLACED: `🧾 Order ${s.order_id}${from} placed${eta}.`,
+    ACCEPTED: `✅ The restaurant accepted your order${eta}.`,
+    PREPARING: `👩‍🍳 Your order${from} is being prepared${eta}.`,
+    OUT_FOR_DELIVERY: `🛵 Your order is on the way${eta}.`,
+    DELIVERED: `🎉 Your order${from} has been delivered. Enjoy!`,
+    CANCELLED: `Order ${s.order_id} was cancelled.`,
+  }[s.status] || `Order ${s.order_id}: ${s.status}`
+}
+
+// Add a status note when an order's status changes. An order first seen already finished (an old order shown
+// on page load) adds nothing. The note goes before a reply that is still streaming, because streamed text is
+// always written into the last message.
+export function withStatus(messages, s) {
+  const prev = messages.findLast((m) => m.role === 'status' && m.orderId === s.order_id)
+  if (prev ? prev.status === s.status : FINAL.has(s.status)) return messages
+  const note = { role: 'status', orderId: s.order_id, status: s.status, text: trackingText(s), tools: [] }
+  const last = messages[messages.length - 1]
+  return last?.streaming ? [...messages.slice(0, -1), note, last] : [...messages, note]
 }

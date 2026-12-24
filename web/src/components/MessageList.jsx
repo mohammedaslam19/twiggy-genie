@@ -18,6 +18,7 @@ export default function MessageList({ messages, cart, footer }) {
   return (
     <div className="messages">
       {messages.map((m, i) => {
+        if (m.role === 'status') return <div key={i} className="status-note" role="status">{m.text}</div>
         const preview = m.role === 'assistant' ? previewFrom(m.tools) : null
         return (
           <div key={i} className={`msg ${m.role}`}>

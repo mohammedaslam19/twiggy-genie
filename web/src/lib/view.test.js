@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CATEGORIES, addressText, awaitingYes, monthStats, previewFrom } from './view.js'
+import { CATEGORIES, addressText, awaitingYes, monthStats, previewFrom, trackingText, withStatus } from './view.js'
 
 const preview = (total, ok = true) => ({ name: 'preview_order', ok, data: ok ? { total, restaurant: { name: 'R' }, items: [] } : undefined })
 const placed = { name: 'place_order', ok: true, data: { order_id: 'ord_1' } }
@@ -68,4 +68,42 @@ test('awaitingYes: false once the confirmation has expired', () => {
   const fresh = { name: 'preview_order', ok: true, data: { total: 272, expires_at: '2026-12-23T12:04:00Z' } }
   assert.equal(awaitingYes([user(), asst([stale])], now), false)
   assert.equal(awaitingYes([user(), asst([fresh])], now), true)
+})
+
+// ---- G3: live order status pushed into the chat ----
+const snap = (status, extra = {}) => ({ order_id: 'ord_1', status, restaurant: { name: 'Dosa House' }, eta_remaining_minutes: 12, ...extra })
+
+test('trackingText: says what happened in plain words', () => {
+  assert.match(trackingText(snap('OUT_FOR_DELIVERY')), /on the way.*12 min/i)
+  assert.match(trackingText(snap('DELIVERED')), /delivered/i)
+  assert.match(trackingText(snap('PREPARING')), /Dosa House/)
+})
+
+test('withStatus: a new active order gets one note, a repeat of the same status gets none', () => {
+  const ms = [user(), asst([placed])]
+  const one = withStatus(ms, snap('PLACED'))
+  assert.equal(one.length, 3)
+  assert.deepEqual([one[2].role, one[2].status, one[2].orderId], ['status', 'PLACED', 'ord_1'])
+  assert.equal(withStatus(one, snap('PLACED')), one)
+  assert.equal(withStatus(one, snap('ACCEPTED')).length, 4)
+})
+
+test('withStatus: an order first seen already delivered adds nothing (old orders on page load)', () => {
+  const ms = [user()]
+  assert.equal(withStatus(ms, snap('DELIVERED')), ms)
+  assert.equal(withStatus(ms, snap('CANCELLED')), ms)
+  const tracked = withStatus(ms, snap('OUT_FOR_DELIVERY'))
+  assert.equal(withStatus(tracked, snap('DELIVERED')).length, 3)  // but a live change to delivered does
+})
+
+test('withStatus: never lands inside a reply that is still streaming', () => {
+  const streaming = { role: 'assistant', text: 'Look', tools: [], streaming: true }
+  const out = withStatus([user(), streaming], snap('PLACED'))
+  assert.equal(out[1].role, 'status')
+  assert.equal(out[out.length - 1], streaming)
+})
+
+test('awaitingYes: a status note after an unanswered preview keeps the Yes button', () => {
+  const ms = [user(), asst([preview(300)])]
+  assert.equal(awaitingYes(withStatus(ms, snap('PREPARING', { order_id: 'ord_old' }))), true)
 })

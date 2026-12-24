@@ -299,3 +299,7 @@ fieldset.chips legend { width: 100%; }
   .auth-emoji { display: none; }
   .auth-side { padding: 20px 16px 32px; }
 }
+
+/* G3: live order status notes in the chat (pushed over SSE) */
+.status-note { align-self: center; max-width: 92%; margin: 2px auto; padding: 6px 14px; border: 1px solid var(--line);
+  border-radius: var(--r-pill); background: var(--line-2); color: var(--muted); font-size: 0.9em; text-align: center; }
