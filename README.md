@@ -2,7 +2,7 @@
 
 Twiggy is a food-ordering backend (restaurants, menus, carts, orders, live order status) exposed as a remote **MCP server**, so any AI assistant can order food for a user.
 **Genie** is our own web assistant on top of it: streaming chat, visible tool calls, a live cart and live order tracking.
-Every safety rule (diet, allergens, the ₹2,000 re-confirmation, the confirmation id, the delivery address) is enforced **in code on the server**, so it holds for every client, not just Genie.
+Every safety rule (diet, allergens) is enforced **in code on the server**, so it holds for every client, not just Genie.
 
 - **Live app:** https://twiggy-genie-8s79.onrender.com
 - **MCP endpoint:** `https://twiggy-genie-8s79.onrender.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`)
@@ -10,7 +10,7 @@ Every safety rule (diet, allergens, the ₹2,000 re-confirmation, the confirmati
 
 > The free Render instance is kept awake by a ping every 10 minutes. If it ever slept, the first request takes about 50 s.
 
-**Try it:** open the live app and log in with the demo account **`demo@twiggy.test` / `twiggy-demo-2026`** (veg, peanut allergy, Bengaluru, ₹500 budget), or sign up with your own profile. For MCP clients, get a token in one call (§1); no account is needed.
+**Try it:** open the live app and sign up with your own profile. For MCP clients, get a token in one call ; no account is needed.
 
 ### What's built
 
