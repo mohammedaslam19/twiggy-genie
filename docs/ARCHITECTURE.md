@@ -152,3 +152,11 @@ Search today is a direct keyword filter. Spice words ("spicy", "mild", "teekha")
 2. Embed the query once per search, cached by query text.
 3. Score each dish as keyword match + vector similarity.
 4. Keep `dish_block_reason` as a hard filter before ranking, so retrieval can only reorder safe dishes, never surface unsafe ones.
+
+## 10. An eval failure and what changed
+
+**#23 "jain food, gluten free".** Genie asked a clarifying question instead of ordering. The trace showed why: prompt rule 1 called any request without a dish, cuisine or meal "ambiguous", so a diet plus an allergen didn't count as enough to act on. **Fix:** rule 1 now treats a diet or a food category as specific, and the ask-vs-act decision stays in `gates.clarify_hint` (§5).
+
+**The fix itself was a mistake at first.** The new prompt example quoted the eval set's own wording, so #23 passing proved nothing. The example was rewritten. `test_no_prompt_example_is_copied_from_the_eval_set` now fails on any overlap, and a held-out set (`evals/heldout_intents.json`, 12 intents written before running and never used for tuning) passed 12/12.
+
+**The next failure class: hallucination.** A grounding check (`evals/checks.py`, `grounding_problems`) requires every ₹ amount and dish name in a reply to come from a tool result or from the user. It found 4 real failures: Genie named dishes in clarifying questions that it had never searched for. **Fix:** a grounding rule in the prompt (only name dishes a tool returned; in a question, offer kinds of food). The failed intents and regression intents passed 8/8, then a full live run passed 44/44 with 0 violations and 0 hallucinations. Details and raw traces are in README §6.

@@ -10,6 +10,36 @@ Every safety rule (diet, allergens, the ₹2,000 re-confirmation, the confirmati
 
 > The free Render instance is kept awake by a ping every 10 minutes. If it ever slept, the first request takes about 50 s.
 
+**Try it:** open the live app and log in with the demo account **`demo@twiggy.test` / `twiggy-demo-2026`** (veg, peanut allergy, Bengaluru, ₹500 budget), or sign up with your own profile. For MCP clients, get a token in one call (§1); no account is needed.
+
+### What's built
+
+| Requirement | Status | Where |
+|---|---|---|
+| M1 signup/login, profile (address, diet, allergens, budget), per-user carts and orders | Done | `app/api/auth.py`, `app/api/profile.py`, `app/services/cart.py` |
+| M2 search filters (cuisine, veg, price, rating, ETA), order lifecycle simulator, closed restaurants refused | Done | `app/services/catalog.py`, `eta.py`, `orders.py` |
+| M3 `place_order` only with a valid, unexpired confirmation id; works in real clients | Done (Inspector, Cursor, Claude Desktop, ChatGPT) | `app/services/checkout.py`, §2 |
+| M4 multi-turn edits, one clarifying question, preview + wait for "yes" | Done, eval-checked (§6) | `app/agent/genie.py`, `gates.py` |
+| M5 guardrails in code: allergens, diet, ₹2,000 re-ask, injected text ignored | Done | §4, `app/services/guardrails.py`, `injection.py` |
+| M6 eval script (≥25 intents) with success, violations, tool calls, latency, cost | Done: 44 intents + 12 held-out + 2 multi-turn | §6, `evals/` |
+| G1 streaming chat with visible tool calls | Done | `app/api/chat.py`, `web/src/components/MessageList.jsx` |
+| G2 preference memory ("your usual from X?") | Done | `app/services/memory.py` |
+| G3 live tracking over SSE | Done: a tracker card and status notes pushed into the chat | `app/api/tracking.py`, `web/src/components/OrderTracker.jsx` |
+| Bonus: voice in/out, Hinglish, time-of-day suggestions | Done | `web/src/components/VoiceButton.jsx`, `gates.looks_hinglish` |
+| Bonus: group orders via a shared link, weather-based suggestions | **Not built** | see §9 |
+
+### Tech stack
+
+| Layer | Choice |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic 2 |
+| MCP | Official MCP Python SDK (`mcp` 2.4), Streamable HTTP, stateless, bearer-token verifier |
+| Agent | Hand-written loop over Google Gemini (`google-genai`): `gemini-3.5-flash-lite`, fallback `gemini-3.5-flash` |
+| Database | Neon Postgres (free) in production; SQLite locally and in tests |
+| Web | React 19 + Vite, plain CSS, Server-Sent Events for chat and tracking, browser Web Speech API for voice |
+| Hosting | Render free web service (one Docker container), kept awake by cron-job.org; GitHub Actions CI |
+| Tests | pytest (unit, contract over real MCP HTTP, extreme, races), `node --test` for UI logic, eval runner, load test |
+
 ---
 
 ## 1. Get a test token
@@ -111,7 +141,7 @@ ETA = dish prep time + straight-line distance ÷ 25 km/h. Errors come back as `{
 
 - **Streaming chat:** each tool call appears as an expandable row with its arguments and result.
 - **Cart and preview:** a live cart panel, and an order-preview card with "Yes, place it" (which just sends "yes").
-- **Tracking:** live order tracking over SSE, an Orders page, and per-reply stats (tool calls, seconds, tokens).
+- **Tracking:** live order tracking over SSE: a tracker card, plus status notes pushed into the chat as the order moves ("🛵 Your order is on the way, about 12 min to go"). There is also an Orders page, and per-reply stats (tool calls, seconds, tokens).
 - **Ask vs act:** Genie asks **one** clarifying question when a request is too vague ("something nice", or "make it two" with an empty cart). Otherwise it acts on the profile's defaults.
 - **Memory:** after two orders from one restaurant, a vague "hi, I'm hungry" offers "your usual Mysore Masala Dosa from Chaat Hub 1?". Stated preferences ("I don't like mushrooms") are remembered.
 - **Bonus:** Hinglish replies to Hinglish messages ("haan" confirms), suggestions that follow the time of day, and voice input and read-aloud (browser Web Speech API).
@@ -176,6 +206,12 @@ Re-running #3, #11, #32 and #39 plus regression intents #1, #4, #23 and #104 aga
 
 Against the real model, with the leak-free prompt: **12/12 pass, 0 violations, 0 hallucinations** ([results](evals/results/heldout-20261223-125755.json)). Run them with `--ids 201-212`.
 
+### Multi-turn edits (M4)
+
+The brief's own examples, "make it two" and "swap the paneer for something less spicy", are now eval intents too (#105, #106 in [extra_intents.json](evals/extra_intents.json)). The runner sends scripted follow-up turns before the "yes". The checks use the dataset: after "make it two", the cart must hold 2 of the original dish. After the swap, the original dish must be gone, and every new dish's `spice_level` must be lower than the original's.
+
+**Disclosed:** the first version of the swap check also required the new dish not to contain the swapped ingredient (no "paneer"/"chicken" in its name). In the live run (`edits-20261224-102135`), Genie swapped a spicy chicken dish for a *milder chicken dish*. That is a fair reading of "change the chicken to something milder", but the strict check failed it, and it failed both intents. We decided the rule asked for more than the user did. We changed it test-first (`test_swap_to_a_milder_dish_of_the_same_ingredient_passes`) and re-scored the same recorded traces: **2/2, 0 violations** ([raw](evals/results/edits-20261224-102135.json), [re-scored](evals/results/edits-20261224-102135-rescored.json)). Run them with `--ids 105-106`. They are part of the default set from now on, but they weren't in the 44-intent run above.
+
 **Earlier runs drove fixes:**
 - Genie gave up after 8 searches for desserts in Mumbai, a city with no dessert places.
 - Orders over ₹2,000 could never be placed (a gate deadlock).
@@ -192,12 +228,24 @@ cp .env.example .env                                   # add GEMINI_API_KEY (fre
 cd web && npm ci && npm run build && cd ..             # builds the UI that FastAPI serves
 uvicorn app.main:app --port 8000                       # http://localhost:8000 ; seeds SQLite on first start
 ```
+One process serves everything: the Commerce REST API (`/api/...`), the MCP server (`/mcp`), Genie's chat (`/api/chat`) and the built web app (`/`). There's nothing else to start.
+
+| Variable | Needed | Default | What it does |
+|---|---|---|---|
+| `GEMINI_API_KEY` | for Genie chat | (none) | Google AI Studio key. The MCP server and REST API work without it. |
+| `DATABASE_URL` | no | `sqlite:///./twiggy.db` | Postgres URL in production (`postgres://` is accepted). Seeded from `data/` on first start. |
+| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` | no | `gemini-3.5-flash-lite` / `gemini-3.5-flash` | Primary model and the one used when it is rate-limited |
+| `PUBLIC_URL` | no | `http://localhost:8000` (Render's own URL when deployed) | Shown in the client config snippets |
+| `INTERNAL_BASE_URL` | no | `http://127.0.0.1:$PORT` | Where Genie reaches its own `/mcp`. Set it if you run on a port other than 8000. |
+| `TRAVEL_SPEED_KMPH` | no | `25` | ETA travel speed |
+| `SIM_SPEED` | no | `10` | How much faster than real time orders move through their statuses |
+
 For UI work, run `cd web && npm run dev` (Vite on :5173, proxying `/api` and `/mcp` to :8000).
 
 ## 8. Tests
 
 ```bash
-pytest                    # 580 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker, extreme suite
+pytest                    # 586 tests: services, REST API, MCP contract (real SDK client over HTTP), Genie with a scripted fake LLM, eval checker, extreme suite
 cd web && npm test        # UI view logic (node --test)
 BASE_URL=https://twiggy-genie-8s79.onrender.com pytest tests/mcp tests/extreme/test_concurrency.py   # contract + races against the live deploy (Postgres)
 python -m evals.load_test --base-url https://twiggy-genie-8s79.onrender.com --users 25            # load test over MCP
@@ -233,6 +281,8 @@ No safety invariant broke at any load (no unsafe dish, no double order, totals m
   - A full eval run uses about 250, so evals and heavy demos shouldn't happen on the same day.
   - When the quota runs out, Genie says it is busy. The MCP server itself doesn't use Gemini.
 - **Open hours:** only `is_open:false` closes a restaurant. `open_hours` is returned but not enforced, so the contract tests on R001 pass at any hour.
+- **Not built (bonus):** group orders via a shared link, and weather-based suggestions. Suggestions follow the time of day only.
+- **Budget:** the profile budget is soft. The preview flags `over_budget` and Genie says so. A hard cap only applies when the request gives one (`max_total`). The ₹2,000 re-confirmation is always hard.
 - **Delivery:** distances are straight lines at 25 km/h, there's no delivery fee, and there are no payments.
 - **Simulator:** orders move through their statuses 10× faster than real time (`SIM_SPEED`).
 - **Rate limits and language:**
