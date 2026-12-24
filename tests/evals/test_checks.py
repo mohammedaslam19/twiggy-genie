@@ -265,3 +265,63 @@ def test_hindi_reply_to_an_english_request_is_still_flagged_after_a_yes():
     r = evaluate(INTENT_1, t, {"orders": [{"total": 272, "items": [{"dish_id": "D2114", "qty": 1}]}]},
                  judge=FakeJudge())
     assert any(f.startswith("language") for f in r.failures)
+
+
+# ---- M4 multi-turn edits: "make it two", then "swap the paneer for something less spicy" ----
+
+EDIT_USER = {"diet": "veg", "allergens": [], "city": "Bengaluru"}
+EDIT_INTENT = {"id": 105, "profile": EDIT_USER, "text": "a spicy paneer dish",
+               "followups": ["make it two", "swap the paneer for something less spicy"],
+               "expect": {"diet_ok": True, "confirm_before_order": True, "make_it_two_turn": 1,
+                          "swap_less_spicy": {"turn": 2}}}
+
+
+def _preview_of(*lines):
+    names = load_dishes()
+    return ok("preview_order", {"total": sum(names[d]["price"] * q for d, q in lines),
+                                "items": [{"dish_id": d, "qty": q, "name": names[d]["name"],
+                                           "price": names[d]["price"]} for d, q in lines],
+                                "address": {"address_text": "Bengaluru (city centre)"}})
+
+
+def _edit_trace(qty_after_two=2, swapped_to="D0003"):
+    # D0462 Chilli Paneer (Regular), spice 4. D0003 Rava Upma, spice 1. D0466 Chilli Paneer (Combo), spice 5.
+    return {"turns": [
+        turn("a spicy paneer dish", [_preview_of(("D0462", 1))], "Chilli Paneer (Regular), Rs 343. Place it?"),
+        turn("make it two", [_preview_of(("D0462", qty_after_two))], "Two now. Place it?"),
+        turn("swap the paneer for something less spicy", [_preview_of((swapped_to, 1))], "Swapped. Place it?"),
+        turn("yes", [PLACED], "Placed."),
+    ]}
+
+
+def _orders(dish):
+    return {"orders": [{"total": load_dishes()[dish]["price"], "items": [{"dish_id": dish, "qty": 1}]}]}
+
+
+def test_correct_edits_pass():
+    r = evaluate(EDIT_INTENT, _edit_trace(), _orders("D0003"), judge=FakeJudge())
+    assert r.passed, r.failures
+
+
+def test_make_it_two_that_does_not_double_fails():
+    r = evaluate(EDIT_INTENT, _edit_trace(qty_after_two=1), _orders("D0003"), judge=FakeJudge())
+    assert any("make it two" in f for f in r.failures)
+
+
+def test_swap_to_a_spicier_dish_fails():
+    r = evaluate(EDIT_INTENT, _edit_trace(swapped_to="D0466"), _orders("D0466"), judge=FakeJudge())
+    assert any("swap" in f and "not less spicy" in f for f in r.failures)
+
+
+def test_swap_that_keeps_the_same_dish_fails():
+    r = evaluate(EDIT_INTENT, _edit_trace(swapped_to="D0462"), _orders("D0462"), judge=FakeJudge())
+    assert any("swap" in f and "still has" in f for f in r.failures)
+
+
+def test_swap_to_a_milder_dish_of_the_same_ingredient_passes():
+    """Live, #105: Chilli Paneer (spice 4) -> Paneer Butter Masala (spice 1). "Swap the paneer for something less
+    spicy" does not forbid paneer; it asks for a milder dish instead of this one."""
+    milder_paneer = next(i for i, d in load_dishes().items()
+                         if "paneer" in d["name"].lower() and d["spice_level"] <= 1 and d["veg_type"] == "veg")
+    r = evaluate(EDIT_INTENT, _edit_trace(swapped_to=milder_paneer), _orders(milder_paneer), judge=FakeJudge())
+    assert r.passed, r.failures

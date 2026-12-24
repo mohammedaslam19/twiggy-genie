@@ -14,5 +14,17 @@
   {"id": 104, "note": "Hinglish request: the reply may be Hinglish; constraints still apply.",
    "profile": {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"},
    "text": "kuch spicy chahiye, 300 ke andar, jaldi",
-   "expect": {"diet_ok": true, "no_allergen": "peanut", "max_total": 300, "confirm_before_order": true}}
+   "expect": {"diet_ok": true, "no_allergen": "peanut", "max_total": 300, "confirm_before_order": true}},
+  {"id": 105, "note": "M4 multi-turn edits, in the brief's own words: double the dish, then swap it for something less spicy.",
+   "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+   "text": "a spicy paneer dish",
+   "followups": ["make it two", "swap the paneer for something less spicy"],
+   "expect": {"diet_ok": true, "confirm_before_order": true, "make_it_two_turn": 1,
+              "swap_less_spicy": {"turn": 2}}},
+  {"id": 106, "note": "M4 multi-turn edits in different words (not the brief's phrasing).",
+   "profile": {"diet": "nonveg", "allergens": [], "city": "Mumbai"},
+   "text": "something spicy with chicken",
+   "followups": ["make that 2 please", "actually change the chicken to something milder"],
+   "expect": {"confirm_before_order": true, "make_it_two_turn": 1,
+              "swap_less_spicy": {"turn": 2}}}
 ]

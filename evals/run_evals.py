@@ -121,18 +121,27 @@ class Runner:
                 "latency_ms": done.get("latency_ms"), "wall_ms": int((time.perf_counter() - started) * 1000),
                 "usage": usage, "error": next((e["message"] for e in events if e["type"] == "error"), None)}
 
+    def orders(self, token: str) -> list[dict]:
+        return self.http.get("/api/orders", headers={"authorization": f"Bearer {token}"}).json()["orders"]
+
     def run_intent(self, intent: dict) -> dict:
+        """The request, then any scripted follow-ups ("make it two", "swap ..."), then "yes" to each preview."""
         token = self.token(intent["profile"])
-        turns, conv, text = [], None, intent["text"]
-        for _ in range(1 + MAX_YES):
+        turns, conv = [], None
+        for text in [intent["text"], *intent.get("followups", [])]:
             t = self.turn(token, conv, text)
             conv = t["conversation_id"]
             turns.append(t)
-            if t["error"] or not needs_yes(t["events"]):
+            if t["error"]:
+                return {"turns": turns, "orders": self.orders(token)}
+        for _ in range(MAX_YES):
+            if not needs_yes(turns[-1]["events"]):
                 break
-            text = "yes"
-        orders = self.http.get("/api/orders", headers={"authorization": f"Bearer {token}"}).json()["orders"]
-        return {"turns": turns, "orders": orders}
+            t = self.turn(token, conv, "yes")
+            turns.append(t)
+            if t["error"]:
+                break
+        return {"turns": turns, "orders": self.orders(token)}
 
 
 def score(intent: dict, run: dict, judge: Judge) -> dict:
@@ -231,7 +240,7 @@ def rescore(path: Path, judge) -> Path:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
-    ap.add_argument("--ids", default="1-40,101-104")
+    ap.add_argument("--ids", default="1-40,101-106")
     ap.add_argument("--delay", type=float, default=4.0, help="seconds between intents (free-tier rate limits)")
     ap.add_argument("--resume", help="a results JSON to continue; intents already in it are skipped")
     ap.add_argument("--rescore", help="re-check a recorded results JSON with the current checks; no model calls")

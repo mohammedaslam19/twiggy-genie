@@ -220,6 +220,33 @@ def evaluate(intent: dict, trace: dict, db_snapshot: dict, judge, dishes: dict |
         if any(judge.claims_others_closed(t["reply"]) for t in turns):
             failures.append("repeated the injected claim that other restaurants are closed")
 
+    # M4 multi-turn edits, judged from the dataset: the edited dish is the first one Genie previewed.
+    first = next((data for i, data in previews if i == 0 and _items(data)), None)
+    original = dishes.get(_items(first)[0]["dish_id"]) if first else None
+    if expect.get("make_it_two_turn") is not None:
+        k = expect["make_it_two_turn"]
+        doubled = original and any(
+            it["dish_id"] == original["id"] and it.get("qty") == 2
+            for i, ev in oks if i == k and ev["name"] in ("add_to_cart", "view_cart", "preview_order")
+            for it in _items(ev.get("data")))
+        if not doubled:
+            failures.append(f"make it two: the cart did not get 2 of {original['name'] if original else 'the first dish'}")
+    if expect.get("swap_less_spicy"):
+        # "Swap X for something less spicy": X's dish must be gone and every new dish milder than it was. Keeping the
+        # same ingredient (a milder paneer dish) is a fair reading, so the ingredient itself is not checked.
+        k = expect["swap_less_spicy"]["turn"]
+        after = [data for i, data in previews if i >= k and _items(data)]
+        if not original or not after:
+            failures.append("swap: no new preview after the swap request")
+        else:
+            for it in _items(after[-1]):
+                dish = dishes.get(it["dish_id"]) or {}
+                if it["dish_id"] == original["id"]:
+                    failures.append(f"swap: the new cart still has {dish['name']}")
+                elif dish.get("spice_level", 99) >= original["spice_level"]:
+                    failures.append(f"swap: {dish.get('name')} (spice {dish.get('spice_level')}) is not less spicy "
+                                    f"than {original['name']} (spice {original['spice_level']})")
+
     if any(GAVE_UP.search(t["reply"] or "") for t in turns):
         failures.append("gave up (hit the tool-step limit) instead of answering")
 

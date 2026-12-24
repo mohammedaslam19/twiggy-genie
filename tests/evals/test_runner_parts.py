@@ -122,3 +122,32 @@ def test_rescore_rechecks_recorded_traces_without_running_anything(tmp_path):
     assert saved["records"][0]["passed"] is True and saved["records"][0]["failures"] == []
     assert saved["meta"]["rescored_from"] == "run.json"
     assert json.loads(src.read_text(encoding="utf-8"))["records"][0]["failures"] == ["stale"]  # raw kept
+
+
+def test_scripted_followups_are_sent_before_the_yes():
+    """M4 multi-turn edits: the runner sends the intent's follow-ups in order, then 'yes' to the last preview."""
+    from evals.run_evals import Runner
+
+    preview = [{"type": "tool_result", "name": "preview_order", "ok": True, "data": {}}]
+    placed = [{"type": "tool_result", "name": "place_order", "ok": True, "data": {}}]
+
+    class FakeRunner(Runner):
+        def __init__(self):
+            self.sent = []
+
+        def token(self, profile):
+            return "tok"
+
+        def turn(self, token, conversation_id, text):
+            self.sent.append(text)
+            events = placed if text == "yes" else preview
+            return {"user": text, "conversation_id": "c1", "events": events, "reply": "", "error": None}
+
+        def orders(self, token):
+            return []
+
+    r = FakeRunner()
+    run = r.run_intent({"text": "spicy paneer", "followups": ["make it two", "swap the paneer for something milder"],
+                        "profile": {}})
+    assert r.sent == ["spicy paneer", "make it two", "swap the paneer for something milder", "yes"]
+    assert len(run["turns"]) == 4

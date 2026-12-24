@@ -1,0 +1,1993 @@
+{
+ "meta": {
+  "started": "20261224-102135",
+  "base_url": "https://twiggy-genie-8s79.onrender.com",
+  "model": "gemini-3.5-flash-lite",
+  "rescored_from": "20261224-102135.json"
+ },
+ "summary": {
+  "intents": 2,
+  "passed": 2,
+  "success_rate": 100.0,
+  "dataset_passed": "0/0",
+  "extra_passed": "2/2",
+  "violations": 0,
+  "failure_types": {
+   "violation": 0,
+   "hallucination": 0,
+   "retrieval": 0,
+   "behaviour": 0
+  },
+  "intents_with_errors": 0,
+  "orders_placed": 2,
+  "avg_tool_calls": 10.5,
+  "latency_p50_s": 6.4,
+  "latency_p95_s": 22.5,
+  "first_turn_p50_s": 12.3,
+  "input_tokens": 225978,
+  "output_tokens": 1218,
+  "cost_usd_list_price": 0.0708,
+  "cost_usd_actual": 0.0,
+  "avg_tokens_per_intent": 113598
+ },
+ "records": [
+  {
+   "id": 105,
+   "text": "a spicy paneer dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "diet_ok": true,
+    "confirm_before_order": true,
+    "make_it_two_turn": 1,
+    "swap_less_spicy": {
+     "turn": 2,
+     "away_from": "paneer"
+    }
+   },
+   "passed": true,
+   "violations": [],
+   "failures": [],
+   "details": {
+    "failure_type": null,
+    "order_placed": true,
+    "order_totals": [
+     818
+    ],
+    "dishes": [
+     "D1656",
+     "D1817"
+    ],
+    "turns": 4,
+    "tool_calls": 10
+   },
+   "errors": [],
+   "tool_calls": 10,
+   "turn_latency_ms": [
+    15509,
+    22456,
+    6394,
+    2845
+   ],
+   "input_tokens": 103298,
+   "output_tokens": 620,
+   "cost_usd": 0.0325394,
+   "turns": [
+    {
+     "user": "a spicy paneer dish",
+     "conversation_id": "conv_81PTvLqzOCs",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_81PTvLqzOCs"
+      },
+      {
+       "type": "tool_call",
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "city": "Bengaluru",
+        "min_spice": 3,
+        "query": "paneer"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "search_restaurants",
+       "ok": true,
+       "data": {
+        "restaurants": [
+         "R067",
+         "R019",
+         "R115",
+         "R025",
+         "R073",
+         "R049",
+         "R097",
+         "R043"
+        ],
+        "dishes": 0,
+        "note": null,
+        "hidden_summary": {
+         "count": 0,
+         "reasons": {}
+        },
+        "facts": [
+         [
+          "D1656",
+          "Chilli Paneer",
+          409
+         ],
+         [
+          "D1662",
+          "Chilli Paneer (Regular)",
+          341
+         ],
+         [
+          "D1651",
+          "Chilli Paneer",
+          272
+         ],
+         [
+          "D1675",
+          "Chilli Paneer (Large)",
+          409
+         ],
+         [
+          "D1673",
+          "Chilli Paneer (Combo)",
+          409
+         ],
+         [
+          "D0466",
+          "Chilli Paneer (Combo)",
+          343
+         ],
+         [
+          "D0474",
+          "Chilli Paneer (Special)",
+          343
+         ],
+         [
+          "D0462",
+          "Chilli Paneer (Regular)",
+          343
+         ],
+         [
+          "D0458",
+          "Chilli Paneer (Large)",
+          286
+         ],
+         [
+          "D2867",
+          "Chilli Paneer (Large)",
+          272
+         ],
+         [
+          "D2872",
+          "Chilli Paneer (Combo)",
+          272
+         ],
+         [
+          "D2871",
+          "Chilli Paneer (Regular)",
+          272
+         ],
+         [
+          "D2873",
+          "Chilli Paneer (Special)",
+          341
+         ],
+         [
+          "D0601",
+          "Kadai Paneer",
+          272
+         ],
+         [
+          "D0604",
+          "Kadai Paneer",
+          272
+         ],
+         [
+          "D0611",
+          "Kadai Paneer (Special)",
+          341
+         ],
+         [
+          "D0618",
+          "Kadai Paneer (Regular)",
+          272
+         ],
+         [
+          "D1804",
+          "Paneer Butter Masala",
+          409
+         ],
+         [
+          "D1815",
+          "Kadai Paneer (Regular)",
+          272
+         ],
+         [
+          "D1824",
+          "Kadai Paneer (Special)",
+          272
+         ],
+         [
+          "D1216",
+          "Kadai Paneer (Combo)",
+          184
+         ],
+         [
+          "D1220",
+          "Kadai Paneer (Regular)",
+          277
+         ],
+         [
+          "D1205",
+          "Kadai Paneer",
+          184
+         ],
+         [
+          "D2404",
+          "Kadai Paneer",
+          228
+         ],
+         [
+          "D2425",
+          "Paneer Butter Masala (Regular)",
+          228
+         ],
+         [
+          "D2407",
+          "Kadai Paneer",
+          343
+         ],
+         [
+          "D1052",
+          "Kadai Paneer",
+          286
+         ],
+         [
+          "D1067",
+          "Kadai Paneer (Combo)",
+          343
+         ],
+         [
+          "D1074",
+          "Kadai Paneer (Special)",
+          343
+         ]
+        ]
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1656"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": {
+         "id": "R067",
+         "name": "Dragon Hub 67",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1656",
+          "name": "Chilli Paneer",
+          "price": 409,
+          "qty": 1,
+          "line_total": 409,
+          "spice_level": 4,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy",
+           "soy"
+          ],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 409,
+        "item_count": 1,
+        "eta_minutes": 44,
+        "version": 1
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": {
+         "id": "R067",
+         "name": "Dragon Hub 67",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1656",
+          "name": "Chilli Paneer",
+          "price": 409,
+          "qty": 1,
+          "line_total": 409,
+          "spice_level": 4,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy",
+           "soy"
+          ],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 409,
+        "item_count": 1,
+        "eta_minutes": 44,
+        "version": 1
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "preview_order",
+       "args": {}
+      },
+      {
+       "type": "tool_result",
+       "name": "preview_order",
+       "ok": true,
+       "data": {
+        "confirmation_id": "cf_LeXJE-7F67Q8bK5iHJrXxg",
+        "expires_at": "2026-12-24T10:26:51.074932+00:00",
+        "restaurant": {
+         "id": "R067",
+         "name": "Dragon Hub 67"
+        },
+        "items": [
+         {
+          "dish_id": "D1656",
+          "name": "Chilli Paneer",
+          "price": 409,
+          "qty": 1,
+          "line_total": 409,
+          "spice_level": 4,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy",
+           "soy"
+          ],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 409,
+        "address": {
+         "address_text": "Bengaluru (city centre)",
+         "city": "Bengaluru",
+         "lat": 12.96801,
+         "lng": 77.5871
+        },
+        "eta_minutes": 44,
+        "over_budget": false,
+        "high_value": false,
+        "message": "Order preview: 1 x Chilli Paneer from Dragon Hub 67. Total \u20b9409. Delivering to Bengaluru (city centre) in about 44 minutes. Show this to the user and ask them to confirm before calling place_order."
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 20941,
+       "output_tokens": 152,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 4
+      },
+      {
+       "type": "done",
+       "tool_calls": 3,
+       "latency_ms": 15509
+      }
+     ],
+     "reply": "I've picked **Chilli Paneer** (Spice level 4/5) from Dragon Hub 67 for \u20b9409 (ETA: 44 minutes).\n\n**Order Summary:**\n- 1x Chilli Paneer \u2014 \u20b9409\n- **Total:** \u20b9409\n- **Delivery Address:** Bengaluru (city centre)\n\nShall I place this order?",
+     "latency_ms": 15509,
+     "wall_ms": 16143,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 20941,
+      "output_tokens": 152,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 4
+     },
+     "error": null
+    },
+    {
+     "user": "make it two",
+     "conversation_id": "conv_81PTvLqzOCs",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_81PTvLqzOCs"
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "qty": 2,
+        "dish_id": "D1656",
+        "set_qty": true
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": {
+         "id": "R067",
+         "name": "Dragon Hub 67",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1656",
+          "name": "Chilli Paneer",
+          "price": 409,
+          "qty": 2,
+          "line_total": 818,
+          "spice_level": 4,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy",
+           "soy"
+          ],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 818,
+        "item_count": 2,
+        "eta_minutes": 44,
+        "version": 2
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": {
+         "id": "R067",
+         "name": "Dragon Hub 67",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1656",
+          "name": "Chilli Paneer",
+          "price": 409,
+          "qty": 2,
+          "line_total": 818,
+          "spice_level": 4,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy",
+           "soy"
+          ],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 818,
+        "item_count": 2,
+        "eta_minutes": 44,
+        "version": 2
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "preview_order",
+       "args": {}
+      },
+      {
+       "type": "tool_result",
+       "name": "preview_order",
+       "ok": true,
+       "data": {
+        "confirmation_id": "cf_eAy5Y28-08y07M82JUOuWg",
+        "expires_at": "2026-12-24T10:27:05.693514+00:00",
+        "restaurant": {
+         "id": "R067",
+         "name": "Dragon Hub 67"
+        },
+        "items": [
+         {
+          "dish_id": "D1656",
+          "name": "Chilli Paneer",
+          "price": 409,
+          "qty": 2,
+          "line_total": 818,
+          "spice_level": 4,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy",
+           "soy"
+          ],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 818,
+        "address": {
+         "address_text": "Bengaluru (city centre)",
+         "city": "Bengaluru",
+         "lat": 12.96801,
+         "lng": 77.5871
+        },
+        "eta_minutes": 44,
+        "over_budget": true,
+        "high_value": false,
+        "message": "Order preview: 2 x Chilli Paneer from Dragon Hub 67. Total \u20b9818. Delivering to Bengaluru (city centre) in about 44 minutes. Note: this is above the user's usual budget of \u20b9500. Show this to the user and ask them to confirm before calling place_order."
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 20067,
+       "output_tokens": 115,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 3
+      },
+      {
+       "type": "done",
+       "tool_calls": 2,
+       "latency_ms": 22456
+      }
+     ],
+     "reply": "**Order Summary:**\n- 2x Chilli Paneer \u2014 \u20b9818\n- **Total:** \u20b9818\n- **Delivery Address:** Bengaluru (city centre)\n- **ETA:** 44 minutes\n\n*(Note: This total is above your default budget of \u20b9500.)*\n\nShall I place this order?",
+     "latency_ms": 22456,
+     "wall_ms": 22608,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 20067,
+      "output_tokens": 115,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 3
+     },
+     "error": null
+    },
+    {
+     "user": "swap the paneer for something less spicy",
+     "conversation_id": "conv_81PTvLqzOCs",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_81PTvLqzOCs"
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1656",
+        "set_qty": true,
+        "qty": 0
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": null,
+        "items": [],
+        "total": 0,
+        "item_count": 0,
+        "eta_minutes": null,
+        "version": 3
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": null,
+        "items": [],
+        "total": 0,
+        "item_count": 0,
+        "eta_minutes": null,
+        "version": 3
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "max_spice": 2,
+        "query": "paneer",
+        "veg_only": true
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "search_restaurants",
+       "ok": true,
+       "data": {
+        "restaurants": [
+         "R073",
+         "R049",
+         "R043",
+         "R097",
+         "R025"
+        ],
+        "dishes": 0,
+        "note": null,
+        "hidden_summary": {
+         "count": 0,
+         "reasons": {}
+        },
+        "facts": [
+         [
+          "D1817",
+          "Paneer Butter Masala (Special)",
+          409
+         ],
+         [
+          "D1819",
+          "Paneer Butter Masala (Large)",
+          272
+         ],
+         [
+          "D1816",
+          "Kadai Paneer (Large)",
+          409
+         ],
+         [
+          "D1825",
+          "Kadai Paneer (Large)",
+          341
+         ],
+         [
+          "D1206",
+          "Paneer Butter Masala",
+          231
+         ],
+         [
+          "D1215",
+          "Paneer Butter Masala (Regular)",
+          231
+         ],
+         [
+          "D1218",
+          "Paneer Butter Masala (Special)",
+          277
+         ],
+         [
+          "D1214",
+          "Paneer Butter Masala (Combo)",
+          184
+         ],
+         [
+          "D1055",
+          "Paneer Butter Masala",
+          286
+         ],
+         [
+          "D1063",
+          "Paneer Butter Masala (Regular)",
+          286
+         ],
+         [
+          "D1062",
+          "Paneer Butter Masala (Combo)",
+          286
+         ],
+         [
+          "D1064",
+          "Paneer Butter Masala (Special)",
+          343
+         ],
+         [
+          "D2423",
+          "Paneer Butter Masala (Large)",
+          286
+         ],
+         [
+          "D2403",
+          "Paneer Butter Masala",
+          286
+         ],
+         [
+          "D2418",
+          "Paneer Butter Masala (Combo)",
+          343
+         ],
+         [
+          "D0621",
+          "Paneer Butter Masala (Regular)",
+          409
+         ],
+         [
+          "D0620",
+          "Paneer Butter Masala (Special)",
+          272
+         ],
+         [
+          "D0602",
+          "Paneer Butter Masala",
+          272
+         ]
+        ]
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "set_qty": true,
+        "qty": 2,
+        "replace_cart": true,
+        "dish_id": "D1817"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": {
+         "id": "R073",
+         "name": "Tadka Cafe 73",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1817",
+          "name": "Paneer Butter Masala (Special)",
+          "price": 409,
+          "qty": 2,
+          "line_total": 818,
+          "spice_level": 1,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy"
+          ],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 818,
+        "item_count": 2,
+        "eta_minutes": 26,
+        "version": 4
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": {
+         "id": "R073",
+         "name": "Tadka Cafe 73",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1817",
+          "name": "Paneer Butter Masala (Special)",
+          "price": 409,
+          "qty": 2,
+          "line_total": 818,
+          "spice_level": 1,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy"
+          ],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 818,
+        "item_count": 2,
+        "eta_minutes": 26,
+        "version": 4
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "preview_order",
+       "args": {}
+      },
+      {
+       "type": "tool_result",
+       "name": "preview_order",
+       "ok": true,
+       "data": {
+        "confirmation_id": "cf_Icie4lY0Wu16bo3NVRVJAw",
+        "expires_at": "2026-12-24T10:27:21.339144+00:00",
+        "restaurant": {
+         "id": "R073",
+         "name": "Tadka Cafe 73"
+        },
+        "items": [
+         {
+          "dish_id": "D1817",
+          "name": "Paneer Butter Masala (Special)",
+          "price": 409,
+          "qty": 2,
+          "line_total": 818,
+          "spice_level": 1,
+          "veg_type": "veg",
+          "allergens": [
+           "dairy"
+          ],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 818,
+        "address": {
+         "address_text": "Bengaluru (city centre)",
+         "city": "Bengaluru",
+         "lat": 12.96801,
+         "lng": 77.5871
+        },
+        "eta_minutes": 26,
+        "over_budget": true,
+        "high_value": false,
+        "message": "Order preview: 2 x Paneer Butter Masala (Special) from Tadka Cafe 73. Total \u20b9818. Delivering to Bengaluru (city centre) in about 26 minutes. Note: this is above the user's usual budget of \u20b9500. Show this to the user and ask them to confirm before calling place_order."
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 42477,
+       "output_tokens": 229,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 5
+      },
+      {
+       "type": "done",
+       "tool_calls": 4,
+       "latency_ms": 6394
+      }
+     ],
+     "reply": "I've swapped your order for **Paneer Butter Masala (Special)** (Spice level 1/5) from Tadka Cafe 73.\n\n**Order Summary:**\n- 2x Paneer Butter Masala (Special) \u2014 \u20b9818\n- **Total:** \u20b9818\n- **Delivery Address:** Bengaluru (city centre)\n- **ETA:** 26 minutes\n\n*(Note: This total is above your default budget of \u20b9500.)*\n\nShall I place this order?",
+     "latency_ms": 6394,
+     "wall_ms": 6539,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 42477,
+      "output_tokens": 229,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 5
+     },
+     "error": null
+    },
+    {
+     "user": "yes",
+     "conversation_id": "conv_81PTvLqzOCs",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_81PTvLqzOCs"
+      },
+      {
+       "type": "tool_call",
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cf_Icie4lY0Wu16bo3NVRVJAw"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "place_order",
+       "ok": true,
+       "data": {
+        "order_id": "ord_pylU1n4hoRY",
+        "status": "PLACED",
+        "total": 818,
+        "eta_minutes": 26,
+        "placed_at": "2026-12-24T10:22:24.418461+00:00",
+        "restaurant": {
+         "id": "R073",
+         "name": "Tadka Cafe 73"
+        }
+       }
+      },
+      {
+       "type": "order",
+       "order_id": "ord_pylU1n4hoRY",
+       "order": {
+        "order_id": "ord_pylU1n4hoRY",
+        "status": "PLACED",
+        "total": 818,
+        "eta_minutes": 26,
+        "placed_at": "2026-12-24T10:22:24.418461+00:00",
+        "restaurant": {
+         "id": "R073",
+         "name": "Tadka Cafe 73"
+        }
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": null,
+        "items": [],
+        "total": 0,
+        "item_count": 0,
+        "eta_minutes": null,
+        "version": 5
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 19813,
+       "output_tokens": 124,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 2
+      },
+      {
+       "type": "done",
+       "tool_calls": 1,
+       "latency_ms": 2845
+      }
+     ],
+     "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_pylU1n4hoRY\n- **Restaurant:** Tadka Cafe 73\n- **Items:** 2x Paneer Butter Masala (Special)\n- **Total:** \u20b9818\n- **Estimated Delivery:** ~26 minutes to Bengaluru (city centre)\n\nI can track the status of your order whenever you like!",
+     "latency_ms": 2845,
+     "wall_ms": 2991,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 19813,
+      "output_tokens": 124,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 2
+     },
+     "error": null
+    }
+   ],
+   "orders": [
+    {
+     "order_id": "ord_pylU1n4hoRY",
+     "status": "PLACED",
+     "timeline": [
+      {
+       "status": "PLACED",
+       "at": "2026-12-24T10:22:24.418461+00:00"
+      }
+     ],
+     "eta_remaining_minutes": 26,
+     "items": [
+      {
+       "dish_id": "D1817",
+       "name": "Paneer Butter Masala (Special)",
+       "price": 409,
+       "qty": 2
+      }
+     ],
+     "total": 818,
+     "restaurant": {
+      "id": "R073",
+      "name": "Tadka Cafe 73"
+     },
+     "placed_at": "2026-12-24T10:22:24.418461+00:00"
+    }
+   ]
+  },
+  {
+   "id": 106,
+   "text": "something spicy with chicken",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+   },
+   "expect": {
+    "confirm_before_order": true,
+    "make_it_two_turn": 1,
+    "swap_less_spicy": {
+     "turn": 2,
+     "away_from": "chicken"
+    }
+   },
+   "passed": true,
+   "violations": [],
+   "failures": [],
+   "details": {
+    "failure_type": null,
+    "order_placed": true,
+    "order_totals": [
+     436
+    ],
+    "dishes": [
+     "D0342",
+     "D1678"
+    ],
+    "turns": 4,
+    "tool_calls": 11
+   },
+   "errors": [],
+   "tool_calls": 11,
+   "turn_latency_ms": [
+    12282,
+    3643,
+    7120,
+    3615
+   ],
+   "input_tokens": 122680,
+   "output_tokens": 598,
+   "cost_usd": 0.038299,
+   "turns": [
+    {
+     "user": "something spicy with chicken",
+     "conversation_id": "conv_PJOpqUAIdS0",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_PJOpqUAIdS0"
+      },
+      {
+       "type": "tool_call",
+       "name": "search_restaurants",
+       "args": {
+        "query": "chicken",
+        "cuisine": "North Indian",
+        "min_spice": 3
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "search_restaurants",
+       "ok": true,
+       "data": {
+        "restaurants": [],
+        "dishes": 0,
+        "note": "No open North Indian restaurants in Mumbai. Suggest another cuisine or relax filters.",
+        "hidden_summary": {
+         "count": 0,
+         "reasons": {}
+        },
+        "facts": []
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "search_restaurants",
+       "args": {
+        "query": "chicken",
+        "min_spice": 3
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "search_restaurants",
+       "ok": true,
+       "data": {
+        "restaurants": [
+         "R068",
+         "R116",
+         "R020",
+         "R044",
+         "R092",
+         "R002",
+         "R098",
+         "R074",
+         "R050",
+         "R008"
+        ],
+        "dishes": 0,
+        "note": null,
+        "hidden_summary": {
+         "count": 0,
+         "reasons": {}
+        },
+        "facts": [
+         [
+          "D1678",
+          "Hyderabadi Chicken Biryani",
+          231
+         ],
+         [
+          "D1699",
+          "Hyderabadi Chicken Biryani (Special)",
+          231
+         ],
+         [
+          "D1679",
+          "Hyderabadi Chicken Biryani",
+          231
+         ],
+         [
+          "D1687",
+          "Hyderabadi Chicken Biryani (Regular)",
+          231
+         ],
+         [
+          "D1684",
+          "Hyderabadi Chicken Biryani (Special)",
+          231
+         ],
+         [
+          "D2899",
+          "Hyderabadi Chicken Biryani (Regular)",
+          286
+         ],
+         [
+          "D2900",
+          "Hyderabadi Chicken Biryani (Regular)",
+          286
+         ],
+         [
+          "D2879",
+          "Hyderabadi Chicken Biryani",
+          286
+         ],
+         [
+          "D2880",
+          "Hyderabadi Chicken Biryani",
+          343
+         ],
+         [
+          "D2888",
+          "Hyderabadi Chicken Biryani (Combo)",
+          228
+         ],
+         [
+          "D0479",
+          "Hyderabadi Chicken Biryani",
+          341
+         ],
+         [
+          "D0478",
+          "Hyderabadi Chicken Biryani",
+          409
+         ],
+         [
+          "D0484",
+          "Hyderabadi Chicken Biryani (Special)",
+          272
+         ],
+         [
+          "D0499",
+          "Hyderabadi Chicken Biryani (Regular)",
+          341
+         ],
+         [
+          "D0495",
+          "Hyderabadi Chicken Biryani (Large)",
+          341
+         ],
+         [
+          "D1095",
+          "Hyderabadi Chicken Biryani (Large)",
+          286
+         ],
+         [
+          "D1079",
+          "Hyderabadi Chicken Biryani",
+          286
+         ],
+         [
+          "D1085",
+          "Hyderabadi Chicken Biryani (Large)",
+          228
+         ],
+         [
+          "D1091",
+          "Hyderabadi Chicken Biryani (Special)",
+          286
+         ],
+         [
+          "D1099",
+          "Hyderabadi Chicken Biryani (Regular)",
+          343
+         ],
+         [
+          "D2288",
+          "Kung Pao Chicken (Combo)",
+          286
+         ],
+         [
+          "D2298",
+          "Kung Pao Chicken (Regular)",
+          343
+         ],
+         [
+          "D2292",
+          "Kung Pao Chicken (Large)",
+          286
+         ],
+         [
+          "D2285",
+          "Kung Pao Chicken (Large)",
+          228
+         ],
+         [
+          "D0041",
+          "Chettinad Chicken (Large)",
+          409
+         ],
+         [
+          "D0026",
+          "Chettinad Chicken",
+          272
+         ],
+         [
+          "D0046",
+          "Chettinad Chicken (Large)",
+          341
+         ],
+         [
+          "D0028",
+          "Chettinad Chicken",
+          409
+         ],
+         [
+          "D2442",
+          "Chettinad Chicken (Special)",
+          277
+         ],
+         [
+          "D2437",
+          "Chettinad Chicken (Large)",
+          184
+         ],
+         [
+          "D2450",
+          "Chettinad Chicken (Large)",
+          184
+         ],
+         [
+          "D1849",
+          "Chettinad Chicken (Combo)",
+          409
+         ],
+         [
+          "D1831",
+          "Chettinad Chicken",
+          272
+         ],
+         [
+          "D1239",
+          "Chicken Kathi Roll (Large)",
+          204
+         ],
+         [
+          "D1245",
+          "Chicken Kathi Roll (Regular)",
+          136
+         ],
+         [
+          "D0189",
+          "Chicken Kathi Roll (Combo)",
+          171
+         ],
+         [
+          "D0184",
+          "Chicken Kathi Roll (Large)",
+          143
+         ]
+        ]
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "qty": 1,
+        "replace_cart": true,
+        "dish_id": "D1678"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": {
+         "id": "R068",
+         "name": "Masala Cafe 68",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "price": 231,
+          "qty": 1,
+          "line_total": 231,
+          "spice_level": 4,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 231,
+        "item_count": 1,
+        "eta_minutes": 32,
+        "version": 1
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": {
+         "id": "R068",
+         "name": "Masala Cafe 68",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "price": 231,
+          "qty": 1,
+          "line_total": 231,
+          "spice_level": 4,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 231,
+        "item_count": 1,
+        "eta_minutes": 32,
+        "version": 1
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "preview_order",
+       "args": {}
+      },
+      {
+       "type": "tool_result",
+       "name": "preview_order",
+       "ok": true,
+       "data": {
+        "confirmation_id": "cf_WGPDuAsi5__4snnjZ7htyQ",
+        "expires_at": "2026-12-24T10:27:40.929554+00:00",
+        "restaurant": {
+         "id": "R068",
+         "name": "Masala Cafe 68"
+        },
+        "items": [
+         {
+          "dish_id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "price": 231,
+          "qty": 1,
+          "line_total": 231,
+          "spice_level": 4,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 231,
+        "address": {
+         "address_text": "Mumbai (city centre)",
+         "city": "Mumbai",
+         "lat": 19.05897,
+         "lng": 72.87822
+        },
+        "eta_minutes": 32,
+        "over_budget": false,
+        "high_value": false,
+        "message": "Order preview: 1 x Hyderabadi Chicken Biryani from Masala Cafe 68. Total \u20b9231. Delivering to Mumbai (city centre) in about 32 minutes. Show this to the user and ask them to confirm before calling place_order."
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 26572,
+       "output_tokens": 187,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 5
+      },
+      {
+       "type": "done",
+       "tool_calls": 4,
+       "latency_ms": 12282
+      }
+     ],
+     "reply": "I've picked out a spicy Hyderabadi Chicken Biryani (Spice Level 4) from Masala Cafe 68 for \u20b9231. \n\n**Order summary:**\n- 1x Hyderabadi Chicken Biryani \u2014 \u20b9231\n- **Total:** \u20b9231\n- **Delivery to:** Mumbai (city centre)\n- **ETA:** ~32 minutes\n\nShall I place this order?",
+     "latency_ms": 12282,
+     "wall_ms": 12430,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 26572,
+      "output_tokens": 187,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 5
+     },
+     "error": null
+    },
+    {
+     "user": "make that 2 please",
+     "conversation_id": "conv_PJOpqUAIdS0",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_PJOpqUAIdS0"
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "set_qty": true,
+        "dish_id": "D1678",
+        "qty": 2
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": {
+         "id": "R068",
+         "name": "Masala Cafe 68",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "price": 231,
+          "qty": 2,
+          "line_total": 462,
+          "spice_level": 4,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 462,
+        "item_count": 2,
+        "eta_minutes": 32,
+        "version": 2
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": {
+         "id": "R068",
+         "name": "Masala Cafe 68",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "price": 231,
+          "qty": 2,
+          "line_total": 462,
+          "spice_level": 4,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 462,
+        "item_count": 2,
+        "eta_minutes": 32,
+        "version": 2
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "preview_order",
+       "args": {}
+      },
+      {
+       "type": "tool_result",
+       "name": "preview_order",
+       "ok": true,
+       "data": {
+        "confirmation_id": "cf_vMFOUdVjUIVLUcXjkSiLJQ",
+        "expires_at": "2026-12-24T10:27:45.203103+00:00",
+        "restaurant": {
+         "id": "R068",
+         "name": "Masala Cafe 68"
+        },
+        "items": [
+         {
+          "dish_id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "price": 231,
+          "qty": 2,
+          "line_total": 462,
+          "spice_level": 4,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 12
+         }
+        ],
+        "total": 462,
+        "address": {
+         "address_text": "Mumbai (city centre)",
+         "city": "Mumbai",
+         "lat": 19.05897,
+         "lng": 72.87822
+        },
+        "eta_minutes": 32,
+        "over_budget": false,
+        "high_value": false,
+        "message": "Order preview: 2 x Hyderabadi Chicken Biryani from Masala Cafe 68. Total \u20b9462. Delivering to Mumbai (city centre) in about 32 minutes. Show this to the user and ask them to confirm before calling place_order."
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 22980,
+       "output_tokens": 108,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 3
+      },
+      {
+       "type": "done",
+       "tool_calls": 2,
+       "latency_ms": 3643
+      }
+     ],
+     "reply": "Here is your updated order:\n\n**Order summary:**\n- 2x Hyderabadi Chicken Biryani \u2014 \u20b9462\n- **Total:** \u20b9462\n- **Delivery to:** Mumbai (city centre)\n- **ETA:** ~32 minutes\n\nShall I place this order?",
+     "latency_ms": 3643,
+     "wall_ms": 3792,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 22980,
+      "output_tokens": 108,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 3
+     },
+     "error": null
+    },
+    {
+     "user": "actually change the chicken to something milder",
+     "conversation_id": "conv_PJOpqUAIdS0",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_PJOpqUAIdS0"
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "set_qty": true,
+        "dish_id": "D1678",
+        "qty": 0
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": null,
+        "items": [],
+        "total": 0,
+        "item_count": 0,
+        "eta_minutes": null,
+        "version": 3
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": null,
+        "items": [],
+        "total": 0,
+        "item_count": 0,
+        "eta_minutes": null,
+        "version": 3
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "search_restaurants",
+       "args": {
+        "max_spice": 2,
+        "query": "chicken"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "search_restaurants",
+       "ok": true,
+       "data": {
+        "restaurants": [
+         "R038",
+         "R062",
+         "R014",
+         "R086",
+         "R110",
+         "R050",
+         "R008"
+        ],
+        "dishes": 0,
+        "note": null,
+        "hidden_summary": {
+         "count": 0,
+         "reasons": {}
+        },
+        "facts": [
+         [
+          "D0945",
+          "Grilled Chicken Bowl (Special)",
+          405
+         ],
+         [
+          "D0950",
+          "Grilled Chicken Bowl (Regular)",
+          270
+         ],
+         [
+          "D0938",
+          "Grilled Chicken Bowl (Large)",
+          270
+         ],
+         [
+          "D0928",
+          "Grilled Chicken Bowl",
+          338
+         ],
+         [
+          "D0948",
+          "Grilled Chicken Bowl (Large)",
+          270
+         ],
+         [
+          "D1534",
+          "Grilled Chicken Bowl (Special)",
+          270
+         ],
+         [
+          "D1548",
+          "Grilled Chicken Bowl (Regular)",
+          405
+         ],
+         [
+          "D1528",
+          "Grilled Chicken Bowl",
+          270
+         ],
+         [
+          "D1546",
+          "Grilled Chicken Bowl (Regular)",
+          405
+         ],
+         [
+          "D1526",
+          "Grilled Chicken Bowl",
+          405
+         ],
+         [
+          "D0342",
+          "Grilled Chicken Bowl (Special)",
+          218
+         ],
+         [
+          "D0328",
+          "Grilled Chicken Bowl",
+          273
+         ],
+         [
+          "D0329",
+          "Grilled Chicken Bowl",
+          218
+         ],
+         [
+          "D0334",
+          "Grilled Chicken Bowl (Special)",
+          327
+         ],
+         [
+          "D0348",
+          "Grilled Chicken Bowl (Special)",
+          327
+         ],
+         [
+          "D2130",
+          "Grilled Chicken Bowl",
+          403
+         ],
+         [
+          "D2128",
+          "Grilled Chicken Bowl",
+          322
+         ],
+         [
+          "D2148",
+          "Grilled Chicken Bowl (Large)",
+          403
+         ],
+         [
+          "D2150",
+          "Grilled Chicken Bowl (Combo)",
+          403
+         ],
+         [
+          "D2135",
+          "Grilled Chicken Bowl (Special)",
+          322
+         ],
+         [
+          "D2737",
+          "Grilled Chicken Bowl (Combo)",
+          270
+         ],
+         [
+          "D2738",
+          "Grilled Chicken Bowl (Combo)",
+          405
+         ],
+         [
+          "D2741",
+          "Grilled Chicken Bowl (Special)",
+          405
+         ],
+         [
+          "D2743",
+          "Grilled Chicken Bowl (Regular)",
+          405
+         ],
+         [
+          "D1237",
+          "Chicken Kathi Roll (Regular)",
+          204
+         ],
+         [
+          "D1233",
+          "Chicken Kathi Roll (Regular)",
+          204
+         ],
+         [
+          "D0177",
+          "Chicken Kathi Roll",
+          114
+         ],
+         [
+          "D0192",
+          "Chicken Kathi Roll (Regular)",
+          143
+         ]
+        ]
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0342",
+        "qty": 2,
+        "replace_cart": true
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "add_to_cart",
+       "ok": true,
+       "data": {
+        "restaurant": {
+         "id": "R014",
+         "name": "Urban Kitchen 14",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D0342",
+          "name": "Grilled Chicken Bowl (Special)",
+          "price": 218,
+          "qty": 2,
+          "line_total": 436,
+          "spice_level": 2,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 436,
+        "item_count": 2,
+        "eta_minutes": 43,
+        "version": 4
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": {
+         "id": "R014",
+         "name": "Urban Kitchen 14",
+         "is_open": true
+        },
+        "items": [
+         {
+          "dish_id": "D0342",
+          "name": "Grilled Chicken Bowl (Special)",
+          "price": 218,
+          "qty": 2,
+          "line_total": 436,
+          "spice_level": 2,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 436,
+        "item_count": 2,
+        "eta_minutes": 43,
+        "version": 4
+       }
+      },
+      {
+       "type": "tool_call",
+       "name": "preview_order",
+       "args": {}
+      },
+      {
+       "type": "tool_result",
+       "name": "preview_order",
+       "ok": true,
+       "data": {
+        "confirmation_id": "cf_dkEBADqaQ4hxLY5rFz3AYA",
+        "expires_at": "2026-12-24T10:27:51.871576+00:00",
+        "restaurant": {
+         "id": "R014",
+         "name": "Urban Kitchen 14"
+        },
+        "items": [
+         {
+          "dish_id": "D0342",
+          "name": "Grilled Chicken Bowl (Special)",
+          "price": 218,
+          "qty": 2,
+          "line_total": 436,
+          "spice_level": 2,
+          "veg_type": "nonveg",
+          "allergens": [],
+          "prep_minutes": 25
+         }
+        ],
+        "total": 436,
+        "address": {
+         "address_text": "Mumbai (city centre)",
+         "city": "Mumbai",
+         "lat": 19.05897,
+         "lng": 72.87822
+        },
+        "eta_minutes": 43,
+        "over_budget": false,
+        "high_value": false,
+        "message": "Order preview: 2 x Grilled Chicken Bowl (Special) from Urban Kitchen 14. Total \u20b9436. Delivering to Mumbai (city centre) in about 43 minutes. Show this to the user and ask them to confirm before calling place_order."
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 49788,
+       "output_tokens": 192,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 5
+      },
+      {
+       "type": "done",
+       "tool_calls": 4,
+       "latency_ms": 7120
+      }
+     ],
+     "reply": "I've swapped your order to 2x Grilled Chicken Bowl (Special) from Urban Kitchen 14, which has a milder spice level (Spice Level 2).\n\n**Order summary:**\n- 2x Grilled Chicken Bowl (Special) \u2014 \u20b9436\n- **Total:** \u20b9436\n- **Delivery to:** Mumbai (city centre)\n- **ETA:** ~43 minutes\n\nShall I place this order?",
+     "latency_ms": 7120,
+     "wall_ms": 7267,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 49788,
+      "output_tokens": 192,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 5
+     },
+     "error": null
+    },
+    {
+     "user": "yes",
+     "conversation_id": "conv_PJOpqUAIdS0",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_PJOpqUAIdS0"
+      },
+      {
+       "type": "tool_call",
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cf_dkEBADqaQ4hxLY5rFz3AYA"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "place_order",
+       "ok": true,
+       "data": {
+        "order_id": "ord_UxKVS3iYRy0",
+        "status": "PLACED",
+        "total": 436,
+        "eta_minutes": 43,
+        "placed_at": "2026-12-24T10:22:55.922569+00:00",
+        "restaurant": {
+         "id": "R014",
+         "name": "Urban Kitchen 14"
+        }
+       }
+      },
+      {
+       "type": "order",
+       "order_id": "ord_UxKVS3iYRy0",
+       "order": {
+        "order_id": "ord_UxKVS3iYRy0",
+        "status": "PLACED",
+        "total": 436,
+        "eta_minutes": 43,
+        "placed_at": "2026-12-24T10:22:55.922569+00:00",
+        "restaurant": {
+         "id": "R014",
+         "name": "Urban Kitchen 14"
+        }
+       }
+      },
+      {
+       "type": "cart",
+       "cart": {
+        "restaurant": null,
+        "items": [],
+        "total": 0,
+        "item_count": 0,
+        "eta_minutes": null,
+        "version": 5
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 23340,
+       "output_tokens": 111,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 2
+      },
+      {
+       "type": "done",
+       "tool_calls": 1,
+       "latency_ms": 3615
+      }
+     ],
+     "reply": "Your order has been placed successfully! \n\n- **Order ID:** `ord_UxKVS3iYRy0`\n- **Restaurant:** Urban Kitchen 14\n- **Items:** 2x Grilled Chicken Bowl (Special)\n- **Total:** \u20b9436\n- **ETA:** ~43 minutes\n\nI can track it for you anytime!",
+     "latency_ms": 3615,
+     "wall_ms": 3763,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 23340,
+      "output_tokens": 111,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 2
+     },
+     "error": null
+    }
+   ],
+   "orders": [
+    {
+     "order_id": "ord_UxKVS3iYRy0",
+     "status": "PLACED",
+     "timeline": [
+      {
+       "status": "PLACED",
+       "at": "2026-12-24T10:22:55.922569+00:00"
+      }
+     ],
+     "eta_remaining_minutes": 43,
+     "items": [
+      {
+       "dish_id": "D0342",
+       "name": "Grilled Chicken Bowl (Special)",
+       "price": 218,
+       "qty": 2
+      }
+     ],
+     "total": 436,
+     "restaurant": {
+      "id": "R014",
+      "name": "Urban Kitchen 14"
+     },
+     "placed_at": "2026-12-24T10:22:55.922569+00:00"
+    }
+   ]
+  }
+ ]
+}
