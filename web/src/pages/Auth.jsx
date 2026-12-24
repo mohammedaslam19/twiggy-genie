@@ -37,7 +37,7 @@ export default function Auth({ onSignedIn }) {
         <div>
           <h1>Tell Genie what you’re craving. It handles the rest.</h1>
           <ul>
-            <li><ShieldCheck /> Respects your diet and allergies, checked in code</li>
+            <li><ShieldCheck /> Respects your diet and allergies</li>
             <li><Eye /> Always shows you a preview before it orders</li>
             <li><Plug /> Also works inside Claude, Cursor and other AI apps (MCP)</li>
           </ul>

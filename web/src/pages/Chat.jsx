@@ -7,7 +7,8 @@ import ConversationList from '../components/ConversationList.jsx'
 import MessageList from '../components/MessageList.jsx'
 import OrderHistory from '../components/OrderHistory.jsx'
 import OrderTracker from '../components/OrderTracker.jsx'
-import VoiceButton, { speak } from '../components/VoiceButton.jsx'
+import VoiceButton from '../components/VoiceButton.jsx'
+import { speak, stopSpeaking } from '../lib/speech.js'
 import { awaitingYes, monthStats, withStatus } from '../lib/view.js'
 
 const SUGGESTIONS = [
@@ -169,6 +170,19 @@ export default function Chat({ user, orders, onOrdersChanged, onCart, onSeeOrder
     }
   }
 
+  // Turning sound on reads the latest reply right away (the click is the user gesture browsers require);
+  // turning it off stops any speech in progress.
+  function toggleSpeak() {
+    if (speakOn) {
+      stopSpeaking()
+      setSpeakOn(false)
+      return
+    }
+    setSpeakOn(true)
+    const last = messages.findLast((m) => m.role === 'assistant' && m.text && !m.streaming)
+    speak(last ? last.text : 'Sound is on. I will read my replies aloud.')
+  }
+
   const month = monthStats(orders)
   const showQuick = !busy && awaitingYes(messages)
 
@@ -218,7 +232,7 @@ export default function Chat({ user, orders, onOrdersChanged, onCart, onSeeOrder
 
         <div className="composer-wrap">
           <form className="composer" onSubmit={(e) => { e.preventDefault(); send(input) }}>
-            <VoiceButton onText={setInput} speakOn={speakOn} onToggleSpeak={() => setSpeakOn(!speakOn)} />
+            <VoiceButton onText={setInput} speakOn={speakOn} onToggleSpeak={toggleSpeak} />
             <input
               ref={inputRef}
               value={input}
