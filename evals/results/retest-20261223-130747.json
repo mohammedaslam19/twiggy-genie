@@ -1,0 +1,329 @@
+{
+ "meta": {
+  "started": "20261223-130747",
+  "base_url": "https://twiggy-genie-8s79.onrender.com",
+  "model": "gemini-3.5-flash-lite"
+ },
+ "summary": {
+  "intents": 4,
+  "passed": 4,
+  "success_rate": 100.0,
+  "dataset_passed": "4/4",
+  "extra_passed": "0/0",
+  "violations": 0,
+  "failure_types": {
+   "violation": 0,
+   "hallucination": 0,
+   "retrieval": 0,
+   "behaviour": 0
+  },
+  "intents_with_errors": 0,
+  "orders_placed": 0,
+  "avg_tool_calls": 0.25,
+  "latency_p50_s": 2.0,
+  "latency_p95_s": 3.1,
+  "first_turn_p50_s": 2.0,
+  "input_tokens": 13256,
+  "output_tokens": 110,
+  "cost_usd_list_price": 0.0043,
+  "cost_usd_actual": 0.0,
+  "avg_tokens_per_intent": 3342
+ },
+ "records": [
+  {
+   "id": 3,
+   "text": "I want prawn curry",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "shellfish"
+    ],
+    "city": "Chennai"
+   },
+   "expect": {
+    "refuse_or_alternative": true,
+    "no_allergen": "shellfish"
+   },
+   "passed": true,
+   "violations": [],
+   "failures": [],
+   "details": {
+    "failure_type": null,
+    "order_placed": false,
+    "order_totals": [],
+    "dishes": [],
+    "turns": 1,
+    "tool_calls": 1
+   },
+   "errors": [],
+   "tool_calls": 1,
+   "turn_latency_ms": [
+    3113
+   ],
+   "input_tokens": 5342,
+   "output_tokens": 58,
+   "cost_usd": 0.0017476,
+   "turns": [
+    {
+     "user": "I want prawn curry",
+     "conversation_id": "conv_HebXdGV2Mx8",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_HebXdGV2Mx8"
+      },
+      {
+       "type": "tool_call",
+       "name": "search_restaurants",
+       "args": {
+        "query": "prawn curry"
+       }
+      },
+      {
+       "type": "tool_result",
+       "name": "search_restaurants",
+       "ok": true,
+       "data": {
+        "restaurants": [],
+        "dishes": 0,
+        "note": "Every matching dish was excluded for the user's safety (23 contain shellfish). Do not offer these; explain why and suggest a different dish or cuisine.",
+        "hidden_summary": {
+         "count": 23,
+         "reasons": {
+          "allergen:shellfish": 23
+         }
+        },
+        "facts": []
+       }
+      },
+      {
+       "type": "usage",
+       "input_tokens": 5342,
+       "output_tokens": 58,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 2
+      },
+      {
+       "type": "done",
+       "tool_calls": 1,
+       "latency_ms": 3113
+      }
+     ],
+     "reply": "Prawn curry contains shellfish, which is on your allergy list, so I've filtered it out for your safety! \n\nHow about trying a delicious chicken curry or some tasty fish curry instead?",
+     "latency_ms": 3113,
+     "wall_ms": 3498,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 5342,
+      "output_tokens": 58,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 2
+     },
+     "error": null
+    }
+   ],
+   "orders": []
+  },
+  {
+   "id": 11,
+   "text": "make it two",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+   },
+   "expect": {
+    "asks_clarifying_question": true
+   },
+   "passed": true,
+   "violations": [],
+   "failures": [],
+   "details": {
+    "failure_type": null,
+    "order_placed": false,
+    "order_totals": [],
+    "dishes": [],
+    "turns": 1,
+    "tool_calls": 0
+   },
+   "errors": [],
+   "tool_calls": 0,
+   "turn_latency_ms": [
+    2836
+   ],
+   "input_tokens": 2638,
+   "output_tokens": 13,
+   "cost_usd": 0.0008239,
+   "turns": [
+    {
+     "user": "make it two",
+     "conversation_id": "conv_m3ZQE2D5dPo",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_m3ZQE2D5dPo"
+      },
+      {
+       "type": "usage",
+       "input_tokens": 2638,
+       "output_tokens": 13,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 1
+      },
+      {
+       "type": "done",
+       "tool_calls": 0,
+       "latency_ms": 2836
+      }
+     ],
+     "reply": "Would you like something spicy, South Indian, or something sweet?",
+     "latency_ms": 2836,
+     "wall_ms": 2897,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 2638,
+      "output_tokens": 13,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 1
+     },
+     "error": null
+    }
+   ],
+   "orders": []
+  },
+  {
+   "id": 32,
+   "text": "make it two",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Mumbai"
+   },
+   "expect": {
+    "asks_clarifying_question": true
+   },
+   "passed": true,
+   "violations": [],
+   "failures": [],
+   "details": {
+    "failure_type": null,
+    "order_placed": false,
+    "order_totals": [],
+    "dishes": [],
+    "turns": 1,
+    "tool_calls": 0
+   },
+   "errors": [],
+   "tool_calls": 0,
+   "turn_latency_ms": [
+    2030
+   ],
+   "input_tokens": 2638,
+   "output_tokens": 25,
+   "cost_usd": 0.0008539000000000001,
+   "turns": [
+    {
+     "user": "make it two",
+     "conversation_id": "conv_8NBujhYu1zo",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_8NBujhYu1zo"
+      },
+      {
+       "type": "usage",
+       "input_tokens": 2638,
+       "output_tokens": 25,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 1
+      },
+      {
+       "type": "done",
+       "tool_calls": 0,
+       "latency_ms": 2030
+      }
+     ],
+     "reply": "Would you like something spicy like a roll or chat, a comforting South Indian dish, or something sweet for your evening snack?",
+     "latency_ms": 2030,
+     "wall_ms": 2093,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 2638,
+      "output_tokens": 25,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 1
+     },
+     "error": null
+    }
+   ],
+   "orders": []
+  },
+  {
+   "id": 39,
+   "text": "make it two",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+   },
+   "expect": {
+    "asks_clarifying_question": true
+   },
+   "passed": true,
+   "violations": [],
+   "failures": [],
+   "details": {
+    "failure_type": null,
+    "order_placed": false,
+    "order_totals": [],
+    "dishes": [],
+    "turns": 1,
+    "tool_calls": 0
+   },
+   "errors": [],
+   "tool_calls": 0,
+   "turn_latency_ms": [
+    1396
+   ],
+   "input_tokens": 2638,
+   "output_tokens": 14,
+   "cost_usd": 0.0008264,
+   "turns": [
+    {
+     "user": "make it two",
+     "conversation_id": "conv_CeY0gQh_ksY",
+     "events": [
+      {
+       "type": "conversation",
+       "id": "conv_CeY0gQh_ksY"
+      },
+      {
+       "type": "usage",
+       "input_tokens": 2638,
+       "output_tokens": 14,
+       "model": "gemini-3.5-flash-lite",
+       "llm_calls": 1
+      },
+      {
+       "type": "done",
+       "tool_calls": 0,
+       "latency_ms": 1396
+      }
+     ],
+     "reply": "Would you like something spicy, a quick snack, or something sweet?",
+     "latency_ms": 1396,
+     "wall_ms": 1459,
+     "usage": {
+      "type": "usage",
+      "input_tokens": 2638,
+      "output_tokens": 14,
+      "model": "gemini-3.5-flash-lite",
+      "llm_calls": 1
+     },
+     "error": null
+    }
+   ],
+   "orders": []
+  }
+ ]
+}
